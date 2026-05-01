@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(start *)",
+      "WebFetch(domain:api.anthropic.com)",
+      "Bash(cp \"C:\\\\Users\\\\chiml\\\\.claude\\\\projects\\\\F--drone\\\\73513adf-09b5-4990-be69-9a2dce725b93\\\\tool-results\\\\webfetch-1776778221215-ph7mqj.bin\" /tmp/design.gz)",
+      "Bash(gunzip -c /tmp/design.gz)",
+      "Read(//tmp/**)",
+      "Bash(tar x *)",
+      "Bash(xxd \"F:/drone/drone.glb\")",
+      "Bash(python3 -c ' *)",
+      "mcp__Claude_Preview__preview_start",
+      "WebSearch"
+    ]
+  }
+}

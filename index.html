@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DroneKaset — Custom 3D Parts</title>
+<script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d0e10;
+  --surface: #161820;
+  --surface2: #1e2028;
+  --border: #2a2d38;
+  --accent: #f5a623;
+  --accent2: #e05c1a;
+  --text: #e8eaf0;
+  --muted: #6b7080;
+  --success: #3ecf8e;
+  --panel-w: 340px;
+}
+
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: 'Sarabun', sans-serif; overflow-x: hidden; }
+
+/* ===== NAVBAR ===== */
+.navbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 500;
+  background: rgba(13,14,16,0.92); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 32px; height: 56px;
+}
+.nav-brand { display: flex; align-items: center; gap: 10px; font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; }
+.nav-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.nav-links { display: flex; gap: 28px; }
+.nav-links a { font-size: 14px; color: var(--muted); text-decoration: none; transition: color .2s; }
+.nav-links a:hover { color: var(--text); }
+.nav-cta { padding: 8px 20px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 8px; color: #fff; font-weight: 700; font-size: 13px; font-family: 'Sarabun', sans-serif; cursor: pointer; transition: opacity .2s; }
+.nav-cta:hover { opacity: .85; }
+
+/* ===== HERO ===== */
+.hero {
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  padding: 80px 32px 60px;
+  background: radial-gradient(ellipse at 50% 40%, rgba(245,166,35,0.07) 0%, transparent 65%),
+              radial-gradient(ellipse at 80% 70%, rgba(224,92,26,0.05) 0%, transparent 55%);
+}
+.hero h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(2.4rem, 5vw, 4rem); font-weight: 700; line-height: 1.15; margin-bottom: 20px; }
+.hero h1 span { background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.hero p { font-size: 1.05rem; color: var(--muted); line-height: 1.8; max-width: 520px; margin-bottom: 36px; }
+.hero-btn { display: inline-block; padding: 14px 36px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 10px; color: #fff; font-weight: 700; font-size: 1rem; font-family: 'Sarabun', sans-serif; text-decoration: none; transition: all .2s; box-shadow: 0 6px 32px rgba(245,166,35,0.25); }
+.hero-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 40px rgba(245,166,35,0.4); }
+.hero-badges { display: flex; gap: 14px; margin-top: 52px; flex-wrap: wrap; justify-content: center; }
+.badge { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); padding: 10px 18px; border-radius: 30px; font-size: 13px; color: var(--muted); }
+
+/* ===== CUSTOMIZER SECTION ===== */
+#customizer {
+  height: calc(100vh - 56px); /* แก้: หัก navbar 56px ออก */
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+}
+.cust-header {
+  padding: 0 32px;
+  height: 52px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.cust-header-title { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+
+#app {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* LEFT PANEL */
+#left-panel {
+  width: var(--panel-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  z-index: 10; flex-shrink: 0;
+}
+#logo {
+  padding: 18px 24px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+#logo .icon { width: 36px; height: 36px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+#logo .brand { font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; letter-spacing: -.5px; }
+#logo .sub { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+#tabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 8px; }
+.tab { flex: 1; padding: 11px 8px; font-size: 11px; font-weight: 600; text-align: center; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all .2s; letter-spacing: .5px; text-transform: uppercase; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab:hover:not(.active) { color: var(--text); }
+
+#parts-panel { flex: 1; overflow-y: auto; padding: 12px; }
+#parts-panel::-webkit-scrollbar { width: 4px; }
+#parts-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.part-cat { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 600; padding: 0 4px 6px; margin-top: 8px; }
+
+.part-card {
+  background: var(--surface2); border: 1.5px solid var(--border);
+  border-radius: 12px; padding: 14px; margin-bottom: 8px;
+  cursor: pointer; transition: all .18s; position: relative;
+}
+.part-card:hover { border-color: #3a3d4a; background: #22242e; }
+.part-card.selected { border-color: var(--accent); background: #201c12; }
+.part-card.in-cart { border-color: var(--success); }
+
+.part-header { display: flex; align-items: center; gap: 10px; }
+.part-swatch { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; border: 2px solid rgba(255,255,255,0.1); transition: background .2s; }
+.part-info { flex: 1; min-width: 0; }
+.part-name { font-size: 13px; font-weight: 600; color: var(--text); }
+.part-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.part-price { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; color: var(--accent); }
+
+.part-badge { position: absolute; top: 10px; right: 10px; background: var(--success); color: #000; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; letter-spacing: .5px; }
+
+.color-row { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--border); }
+.color-dot { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: transform .15s, border-color .15s; position: relative; }
+.color-dot:hover { transform: scale(1.2); }
+.color-dot.active { border-color: #fff; transform: scale(1.15); }
+.color-dot.active::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.5); }
+
+.add-btn { margin-top: 10px; width: 100%; padding: 9px; background: var(--accent); color: #000; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; font-family: 'Sarabun', sans-serif; cursor: pointer; transition: all .15s; letter-spacing: .3px; }
+.add-btn:hover { background: #ffc44d; }
+.add-btn.remove { background: transparent; border: 1.5px solid var(--success); color: var(--success); }
+.add-btn.remove:hover { background: rgba(62,207,142,0.1); }
+
+/* CENTER 3D VIEWPORT */
+#viewport { flex: 1; position: relative; overflow: hidden; }
+#canvas-wrap { width: 100%; height: 100%; }
+canvas { display: block; }
+
+#hint {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+  background: rgba(13,14,16,0.85); border: 1px solid var(--border);
+  padding: 7px 16px; border-radius: 20px; font-size: 11px; color: var(--muted);
+  pointer-events: none; backdrop-filter: blur(8px); transition: opacity .5s; white-space: nowrap;
+}
+
+#part-tooltip {
+  position: absolute; pointer-events: none;
+  background: rgba(13,14,16,0.92); border: 1px solid var(--accent);
+  padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--accent);
+  display: none; white-space: nowrap; backdrop-filter: blur(8px); z-index: 100;
+}
+
+#selected-bar {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  background: rgba(13,14,16,0.9); border: 1px solid var(--accent);
+  padding: 7px 18px; border-radius: 20px; font-size: 12px; color: var(--accent);
+  font-weight: 600; pointer-events: none; display: none; backdrop-filter: blur(8px); white-space: nowrap;
+}
+
+#view-controls { position: absolute; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 6px; }
+.view-btn { width: 36px; height: 36px; background: rgba(22,24,32,0.9); border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; transition: all .15s; backdrop-filter: blur(8px); color: var(--muted); }
+.view-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* RIGHT PANEL - CART */
+#right-panel {
+  width: 300px; background: var(--surface); border-left: 1px solid var(--border);
+  display: flex; flex-direction: column; z-index: 10; flex-shrink: 0;
+}
+#cart-header { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+#cart-header h3 { font-size: 15px; font-weight: 700; }
+#cart-count { background: var(--accent); color: #000; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; font-family: 'Space Grotesk', sans-serif; }
+
+#cart-items { flex: 1; overflow-y: auto; padding: 12px; }
+#cart-items::-webkit-scrollbar { width: 4px; }
+#cart-items::-webkit-scrollbar-thumb { background: var(--border); }
+
+.cart-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--muted); font-size: 13px; gap: 10px; text-align: center; }
+.cart-empty-icon { font-size: 40px; opacity: .3; }
+
+.cart-item { display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--surface2); border-radius: 10px; margin-bottom: 8px; border: 1px solid var(--border); animation: slideIn .2s ease; }
+@keyframes slideIn { from { opacity: 0; transform: translateX(10px); } }
+.cart-swatch { width: 28px; height: 28px; border-radius: 6px; flex-shrink: 0; }
+.cart-info { flex: 1; min-width: 0; }
+.cart-name { font-size: 12px; font-weight: 600; line-height: 1.3; }
+.cart-color { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.cart-price { font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
+.cart-remove { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 2px 4px; transition: color .15s; }
+.cart-remove:hover { color: #ff4444; }
+
+#cart-footer { padding: 16px 20px; border-top: 1px solid var(--border); }
+.total-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.total-label { font-size: 13px; color: var(--muted); }
+.total-amount { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; color: var(--text); }
+.total-amount span { font-size: 13px; color: var(--muted); }
+
+#order-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 10px; font-size: 15px; font-weight: 700; font-family: 'Sarabun', sans-serif; color: #fff; cursor: pointer; transition: all .2s; letter-spacing: .5px; }
+#order-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(245,166,35,0.3); }
+#order-btn:disabled { opacity: .4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* ===== PRODUCTS SECTION ===== */
+.products-section { padding: 96px 40px; border-top: 1px solid var(--border); }
+.section-head { text-align: center; margin-bottom: 52px; }
+.section-head h2 { font-family: 'Space Grotesk', sans-serif; font-size: 2rem; font-weight: 700; margin-bottom: 10px; }
+.section-head p { color: var(--muted); font-size: 14px; }
+
+.product-grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+.product-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; transition: all .2s; display: flex; flex-direction: column; }
+.product-card:hover { border-color: #3a3d4a; transform: translateY(-3px); box-shadow: 0 10px 32px rgba(0,0,0,0.4); }
+.product-thumb { height: 150px; display: flex; align-items: center; justify-content: center; font-size: 4rem; background: var(--surface2); }
+.product-body { padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.product-body h3 { font-size: 14px; font-weight: 600; }
+.product-body .desc { font-size: 12px; color: var(--muted); line-height: 1.6; flex: 1; }
+.product-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.ptag { font-size: 10px; padding: 2px 8px; border-radius: 6px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+.product-foot { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid var(--border); }
+.product-price { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; color: var(--accent); }
+.btn-add { padding: 7px 16px; border-radius: 8px; background: var(--accent); color: #000; font-weight: 700; font-size: 12px; border: none; cursor: pointer; font-family: 'Sarabun', sans-serif; transition: background .15s; }
+.btn-add:hover { background: #ffc44d; }
+.btn-add.in-cart { background: transparent; border: 1.5px solid var(--success); color: var(--success); }
+.btn-add.in-cart:hover { background: rgba(62,207,142,0.1); }
+
+/* ===== ABOUT ===== */
+.about-section { padding: 80px 40px; border-top: 1px solid var(--border); text-align: center; background: var(--surface); }
+.about-inner { max-width: 720px; margin: 0 auto; }
+.about-inner h2 { font-family: 'Space Grotesk', sans-serif; font-size: 1.8rem; font-weight: 700; margin-bottom: 16px; }
+.about-inner p { color: var(--muted); line-height: 1.9; font-size: 14px; margin-bottom: 40px; }
+.stats { display: flex; gap: 40px; justify-content: center; flex-wrap: wrap; }
+.stat { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.stat-n { font-family: 'Space Grotesk', sans-serif; font-size: 2.4rem; font-weight: 700; color: var(--accent); }
+.stat-l { font-size: 12px; color: var(--muted); }
+
+/* ===== FOOTER ===== */
+.footer { padding: 40px; border-top: 1px solid var(--border); }
+.footer-inner { max-width: 1200px; margin: 0 auto; display: flex; gap: 60px; flex-wrap: wrap; margin-bottom: 28px; }
+.footer-brand { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; }
+.footer-brand p { font-size: 12px; color: var(--muted); font-family: 'Sarabun', sans-serif; font-weight: 400; margin-top: 6px; }
+.footer-col h4 { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 10px; }
+.footer-col p { font-size: 13px; color: #8892b0; line-height: 2.2; }
+.footer-bottom { text-align: center; color: #3a3d4a; font-size: 12px; padding-top: 24px; border-top: 1px solid var(--border); max-width: 1200px; margin: 0 auto; }
+
+/* ===== ORDER MODAL ===== */
+#modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+  z-index: 1000; display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+#modal-overlay.show { opacity: 1; pointer-events: all; }
+#modal {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+  padding: 32px; width: 480px; max-width: 95vw;
+  transform: translateY(20px); transition: transform .3s;
+}
+#modal-overlay.show #modal { transform: translateY(0); }
+.modal-title { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+.modal-sub { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 5px; display: block; letter-spacing: .5px; text-transform: uppercase; }
+.form-input { width: 100%; padding: 11px 14px; background: var(--surface2); border: 1.5px solid var(--border); border-radius: 8px; color: var(--text); font-size: 14px; font-family: 'Sarabun', sans-serif; outline: none; transition: border-color .2s; }
+.form-input:focus { border-color: var(--accent); }
+.form-input.error { border-color: #ff4444; }
+.form-row { display: flex; gap: 12px; }
+.form-row .form-group { flex: 1; }
+.order-summary-mini { background: var(--surface2); border-radius: 10px; padding: 14px; margin-bottom: 18px; }
+.order-summary-mini .row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; color: var(--muted); }
+.order-summary-mini .row .label { color: var(--text); }
+.order-summary-mini .row.total { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; font-weight: 700; color: var(--text); }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+.btn-cancel { flex: 1; padding: 12px; background: var(--surface2); border: 1.5px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 14px; font-family: 'Sarabun', sans-serif; cursor: pointer; transition: all .15s; }
+.btn-cancel:hover { border-color: var(--text); color: var(--text); }
+.btn-confirm { flex: 2; padding: 12px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 8px; color: #fff; font-size: 14px; font-weight: 700; font-family: 'Sarabun', sans-serif; cursor: pointer; transition: opacity .2s; }
+.btn-confirm:hover { opacity: .9; }
+
+/* ===== SUCCESS ===== */
+#success-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.92);
+  z-index: 2000; display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .3s;
+  flex-direction: column; gap: 16px;
+}
+#success-overlay.show { opacity: 1; pointer-events: all; }
+.success-icon { font-size: 64px; animation: pop .4s ease; }
+@keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+.success-title { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; }
+.success-sub { color: var(--muted); font-size: 14px; text-align: center; max-width: 300px; line-height: 1.7; }
+.success-btn { margin-top: 10px; padding: 12px 32px; background: var(--accent); color: #000; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; font-family: 'Sarabun', sans-serif; cursor: pointer; }
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ===== TOAST ===== */
+.toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(60px); background: var(--success); color: #000; font-weight: 700; padding: 12px 28px; border-radius: 30px; z-index: 9999; font-size: 13px; transition: transform .3s; white-space: nowrap; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ===== MOBILE BOTTOM BAR ===== */
+#mobile-bar {
+  display: none;
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 400;
+  background: var(--surface); border-top: 1px solid var(--border);
+  padding: 8px 16px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  gap: 8px;
+}
+.mobile-tab {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  background: none; border: none; color: var(--muted); font-size: 11px;
+  font-family: 'Sarabun', sans-serif; cursor: pointer; padding: 6px;
+  border-radius: 8px; transition: all .15s; font-weight: 600;
+}
+.mobile-tab:hover, .mobile-tab.active { color: var(--accent); background: var(--surface2); }
+.mobile-tab .tab-icon { font-size: 20px; }
+.mobile-tab .tab-badge {
+  display: inline-block; background: var(--accent); color: #000;
+  font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 20px;
+  margin-left: 4px; vertical-align: middle;
+}
+
+/* ===== MOBILE PANEL OVERLAY ===== */
+#mobile-panel-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  z-index: 450; align-items: flex-end;
+}
+#mobile-panel-overlay.show { display: flex; }
+#mobile-panel {
+  background: var(--surface); border-radius: 16px 16px 0 0;
+  width: 100%; max-height: 82vh; display: flex; flex-direction: column;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+#mobile-panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+#mobile-panel-title { font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700; }
+#mobile-panel-close {
+  background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+  font-size: 16px; cursor: pointer; padding: 4px 10px; border-radius: 8px; line-height: 1;
+}
+#mobile-panel-body { flex: 1; overflow-y: auto; padding: 12px; }
+#mobile-panel-body::-webkit-scrollbar { width: 4px; }
+#mobile-panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.mobile-order-btn {
+  margin: 0 12px 4px; padding: 13px; background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none; border-radius: 10px; font-size: 15px; font-weight: 700;
+  font-family: 'Sarabun', sans-serif; color: #fff; cursor: pointer; width: calc(100% - 24px);
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1100px) {
+  #left-panel { width: 280px; }
+  #right-panel { width: 260px; }
+}
+@media (max-width: 768px) {
+  .navbar { padding: 0 16px; }
+  .nav-links { display: none; }
+  #left-panel { display: none; }
+  #right-panel { display: none; }
+  .products-section, .about-section, .footer { padding: 60px 20px; }
+  #mobile-bar { display: flex; }
+  /* ชดเชยความสูง mobile bar ในส่วนอื่น */
+  .products-section { padding-bottom: 100px; }
+  .toast { bottom: 80px; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="nav-icon">🛸</div>
+    DroneKaset
+  </div>
+  <div class="nav-links">
+    <a href="#customizer">ปรับแต่งโดรน</a>
+    <a href="#products">อะไหล่ทั้งหมด</a>
+    <a href="#about">เกี่ยวกับเรา</a>
+  </div>
+  <button class="nav-cta" onclick="document.getElementById('customizer').scrollIntoView({behavior:'smooth'})">เริ่มปรับแต่ง →</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <h1>อะไหล่โดรนเกษตร<br><span>ในแบบของคุณ</span></h1>
+  <p>ออกแบบ เลือกสี และสั่งผลิตอะไหล่โดรนเกษตรด้วย 3D Printing คุณภาพสูง วัสดุ PETG / ABS / TPU ทนทาน UV และสารเคมีทางการเกษตร</p>
+  <a href="#customizer" class="hero-btn">เริ่มปรับแต่งโดรน 3D →</a>
+  <div class="hero-badges">
+    <div class="badge">🖨️ 3D Printing คุณภาพสูง</div>
+    <div class="badge">⚡ ผลิต 3–7 วันทำการ</div>
+    <div class="badge">🛡️ PETG ทนทาน UV</div>
+    <div class="badge">🚚 จัดส่งทั่วไทย</div>
+  </div>
+</section>
+
+<!-- ===== CUSTOMIZER ===== -->
+<section id="customizer">
+  <div class="cust-header">
+    <span class="cust-header-title">ปรับแต่งโดรนเกษตร 3D</span>
+  </div>
+  <div id="app">
+
+    <!-- LEFT PANEL -->
+    <div id="left-panel">
+      <div id="logo">
+        <div class="icon">🛸</div>
+        <div>
+          <div class="brand">DroneKaset</div>
+          <div class="sub">3D Printed Custom Parts</div>
+        </div>
+      </div>
+      <div id="tabs">
+        <div class="tab active" onclick="switchTab('parts', this)">อะไหล่</div>
+        <div class="tab" onclick="switchTab('info', this)">สเปค</div>
+      </div>
+      <div id="parts-panel"></div>
+    </div>
+
+    <!-- 3D VIEWPORT -->
+    <div id="viewport">
+      <div id="canvas-wrap"></div>
+      <div id="hint">🖱️ คลิกลากเพื่อหมุน · เลื่อนเพื่อซูม · คลิกชิ้นส่วนเพื่อเลือก</div>
+      <div id="part-tooltip"></div>
+      <div id="selected-bar"></div>
+      <div id="view-controls">
+        <div class="view-btn" onclick="resetCamera()" title="Reset view">⟳</div>
+        <div class="view-btn" onclick="setView('top')" title="Top view">⬆</div>
+        <div class="view-btn" onclick="setView('front')" title="Front view">⬛</div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: CART -->
+    <div id="right-panel">
+      <div id="cart-header">
+        <h3>ตะกร้าสินค้า</h3>
+        <span id="cart-count">0</span>
+      </div>
+      <div id="cart-items">
+        <div class="cart-empty">
+          <div class="cart-empty-icon">🛒</div>
+          <div>ยังไม่มีสินค้าในตะกร้า<br>เลือกอะไหล่ที่ต้องการแต่ง</div>
+        </div>
+      </div>
+      <div id="cart-footer">
+        <div class="total-row">
+          <div class="total-label">รวมทั้งหมด</div>
+          <div class="total-amount" id="total">฿0 <span>THB</span></div>
+        </div>
+        <button id="order-btn" disabled onclick="openOrder()">สั่งซื้ออะไหล่ →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRODUCTS SECTION -->
+<section class="products-section" id="products">
+  <div class="section-head">
+    <h2>อะไหล่ทั้งหมด</h2>
+    <p>ผลิตด้วย 3D Printing คุณภาพสูง รองรับโดรนเกษตรหลายรุ่น</p>
+  </div>
+  <div class="product-grid" id="productGrid"></div>
+</section>
+
+<!-- ABOUT -->
+<section class="about-section" id="about">
+  <div class="about-inner">
+    <h2>เกี่ยวกับ DroneKaset</h2>
+    <p>เราเชี่ยวชาญในการออกแบบและผลิตอะไหล่แต่งโดรนเกษตรด้วยเทคโนโลยี 3D Printing วัสดุ PETG, ABS และ TPU ทนทานต่อ UV สารเคมี และแรงกระแทก เหมาะสำหรับโดรนเกษตรทุกรุ่น</p>
+    <div class="stats">
+      <div class="stat"><span class="stat-n">500+</span><span class="stat-l">ลูกค้าพึงพอใจ</span></div>
+      <div class="stat"><span class="stat-n">50+</span><span class="stat-l">รุ่นชิ้นส่วน</span></div>
+      <div class="stat"><span class="stat-n">3–7</span><span class="stat-l">วันผลิต</span></div>
+      <div class="stat"><span class="stat-n">30</span><span class="stat-l">วันรับประกัน</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      🛸 DroneKaset
+      <p>อะไหล่แต่งโดรนเกษตร 3D Printing คุณภาพสูง</p>
+    </div>
+    <div class="footer-col">
+      <h4>ติดต่อ</h4>
+      <p>📞 062-xxx-xxxx<br>📧 info@dronekaset.th<br>📍 เชียงใหม่, ประเทศไทย</p>
+    </div>
+    <div class="footer-col">
+      <h4>จัดส่ง</h4>
+      <p>Kerry Express<br>Flash Express<br>ไปรษณีย์ไทย</p>
+    </div>
+  </div>
+  <div class="footer-bottom">© 2026 DroneKaset. All rights reserved.</div>
+</footer>
+
+<!-- ORDER MODAL -->
+<div id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
+  <div id="modal">
+    <div class="modal-title" id="modal-heading">ยืนยันการสั่งซื้อ</div>
+    <div class="modal-sub">กรอกข้อมูลเพื่อสั่งซื้ออะไหล่ที่คัสตอม</div>
+    <div class="order-summary-mini" id="order-summary-mini"></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="f-name">ชื่อ-นามสกุล</label>
+        <input class="form-input" id="f-name" placeholder="ชื่อ-นามสกุล" autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="f-phone">เบอร์โทร</label>
+        <input class="form-input" id="f-phone" placeholder="08x-xxx-xxxx" inputmode="tel" autocomplete="tel">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="f-addr">ที่อยู่จัดส่ง</label>
+      <input class="form-input" id="f-addr" placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์" autocomplete="street-address">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="f-note">โน้ต (ไม่บังคับ)</label>
+      <input class="form-input" id="f-note" placeholder="ความต้องการพิเศษ เช่น สีเฉพาะ ขนาด ฯลฯ">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeOrder()">ยกเลิก</button>
+      <button class="btn-confirm" onclick="confirmOrder()">ยืนยันสั่งซื้อ →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS -->
+<div id="success-overlay">
+  <div class="success-icon">✅</div>
+  <div class="success-title">สั่งซื้อสำเร็จ!</div>
+  <div class="success-sub">ทีมงานจะติดต่อกลับภายใน 24 ชั่วโมง ขอบคุณที่ไว้วางใจ DroneKaset</div>
+  <button class="success-btn" onclick="resetAll()">แต่งโดรนต่อ</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- MOBILE BOTTOM BAR -->
+<div id="mobile-bar">
+  <button class="mobile-tab" id="tab-parts" onclick="openMobilePanel('parts')">
+    <span class="tab-icon">🛠️</span>
+    <span>อะไหล่</span>
+  </button>
+  <button class="mobile-tab" id="tab-cart" onclick="openMobilePanel('cart')">
+    <span class="tab-icon">🛒</span>
+    <span>ตะกร้า<span class="tab-badge" id="mobile-cart-badge" style="display:none">0</span></span>
+  </button>
+</div>
+
+<!-- MOBILE SLIDE-UP PANEL -->
+<div id="mobile-panel-overlay" onclick="closeMobilePanel()">
+  <div id="mobile-panel" onclick="event.stopPropagation()">
+    <div id="mobile-panel-header">
+      <span id="mobile-panel-title"></span>
+      <button id="mobile-panel-close" onclick="closeMobilePanel()">✕</button>
+    </div>
+    <div id="mobile-panel-body"></div>
+  </div>
+</div>
+
+<script>
+// ========================
+// DATA
+// ========================
+const COLORS = [
+  { id: 'black',   name: 'ดำ',          hex: '#1a1a1a' },
+  { id: 'carbon',  name: 'คาร์บอน',     hex: '#2d2d2d' },
+  { id: 'white',   name: 'ขาว',          hex: '#e8e8e8' },
+  { id: 'orange',  name: 'ส้ม',          hex: '#e05c1a' },
+  { id: 'yellow',  name: 'เหลือง',       hex: '#f5c400' },
+  { id: 'green',   name: 'เขียวทหาร',   hex: '#4a5c3a' },
+  { id: 'red',     name: 'แดง',          hex: '#cc2200' },
+  { id: 'blue',    name: 'น้ำเงิน',      hex: '#1a4080' },
+];
+
+const PARTS = [
+  { id: 'body',      name: 'ตัวถังกลาง',      sub: 'Octagonal Center Frame',  price: 1200, cat: 'โครงสร้างหลัก',   mesh: 'body',      icon: '🔲' },
+  { id: 'arms',      name: 'แขนโดรน (4 แขน)', sub: 'Carbon Fiber Arm Set x4', price: 980,  cat: 'โครงสร้างหลัก',   mesh: 'arms',      icon: '🦾' },
+  { id: 'top',       name: 'ฝาครอบบน',         sub: 'Top Body Cover',          price: 580,  cat: 'โครงสร้างหลัก',   mesh: 'top',       icon: '🔝' },
+  { id: 'landing',   name: 'ขาตั้ง',           sub: 'Pipe Frame Landing Gear', price: 650,  cat: 'โครงสร้างหลัก',   mesh: 'landing',   icon: '🦿' },
+  { id: 'tank',      name: 'ถังยาพ่น 10L',     sub: 'Spray Tank 10L',          price: 950,  cat: 'ระบบพ่นยา',       mesh: 'tank',      icon: '🫙' },
+  { id: 'nozzle',    name: 'หัวพ่น',           sub: 'Nozzle Bracket Set x4',   price: 420,  cat: 'ระบบพ่นยา',       mesh: 'nozzle',    icon: '💧' },
+  { id: 'motorhub',  name: 'ฝาครอบมอเตอร์',   sub: 'Motor Bell Cover x4',     price: 450,  cat: 'มอเตอร์และใบพัด', mesh: 'motorhub',  icon: '⚙️' },
+  { id: 'propguard', name: 'ใบพัด',            sub: 'Folding Prop Set x4',     price: 720,  cat: 'มอเตอร์และใบพัด', mesh: 'propguard', icon: '🌀' },
+];
+
+const ALL_PRODUCTS = [
+  ...PARTS,
+  { id: 'p-extra1', name: 'บอดี้แบบ Hexagon', sub: 'Hex Body Frame', price: 1450, cat: 'โครงสร้างหลัก', icon: '⬡' },
+  { id: 'p-extra2', name: 'ถังยาพ่น 16L',    sub: 'Spray Tank 16L', price: 1280, cat: 'ระบบพ่นยา',     icon: '🪣' },
+  { id: 'p-extra3', name: 'ที่ยึดกล้อง',     sub: 'Camera Mount',   price: 390,  cat: 'อุปกรณ์เสริม',   icon: '📷' },
+  { id: 'p-extra4', name: 'ฝาปิดแบตเตอรี่',  sub: 'Battery Cover',  price: 320,  cat: 'โครงสร้างหลัก', icon: '🔋' },
+];
+
+// Index ทุก product ด้วย id
+const PRODUCTS_MAP = Object.fromEntries(ALL_PRODUCTS.map(p => [p.id, p]));
+
+let cartData = {};
+let selectedPart = null;
+// ค่าสีเริ่มต้นให้ตรงกับโดรนเกษตรจริง
+let partColors = {
+  body:      'white',   // ตัวถัง: เทาอ่อน/ขาว
+  arms:      'carbon',  // แขน: คาร์บอนดำ
+  top:       'white',
+  landing:   'carbon',  // ขาตั้ง: ดำ
+  tank:      'white',   // ถัง: ขาว
+  nozzle:    'white',
+  motorhub:  'carbon',  // มอเตอร์: ดำ
+  propguard: 'carbon',  // ใบพัด: เทาดำ
+};
+
+// ========================
+// THREE.JS SETUP
+// ========================
+const wrap = document.getElementById('canvas-wrap');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d0e10);
+scene.fog = new THREE.Fog(0x0d0e10, 14, 28);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+camera.position.set(5, 4, 7);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+wrap.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 3;
+controls.maxDistance = 15;
+controls.maxPolarAngle = Math.PI * 0.85;
+controls.target.set(0, 0.3, 0);
+
+// LIGHTS — studio setup เหมือนถ่ายภาพโดรนจริง
+const ambient = new THREE.AmbientLight(0xd0d8e8, 0.9);
+scene.add(ambient);
+// Key light (บนขวา)
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+keyLight.position.set(4, 9, 6);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.width  = 2048;
+keyLight.shadow.mapSize.height = 2048;
+keyLight.shadow.camera.near = 0.5;
+keyLight.shadow.camera.far  = 30;
+keyLight.shadow.camera.left = keyLight.shadow.camera.bottom = -6;
+keyLight.shadow.camera.right = keyLight.shadow.camera.top  =  6;
+scene.add(keyLight);
+// Fill light (หน้าซ้าย, เย็น)
+const fillLight = new THREE.DirectionalLight(0xbdd4ff, 0.85);
+fillLight.position.set(-5, 3, 5);
+scene.add(fillLight);
+// Rim light (หลัง, ส้มนิดๆ เหมือนในรูป)
+const rimLight = new THREE.DirectionalLight(0xffd0a0, 0.5);
+rimLight.position.set(0, 4, -7);
+scene.add(rimLight);
+// Ground bounce (จากล่าง, เย็น)
+const bounceLight = new THREE.DirectionalLight(0x8090b0, 0.3);
+bounceLight.position.set(0, -6, 2);
+scene.add(bounceLight);
+
+// GROUND
+const grid = new THREE.GridHelper(20, 40, 0x1a1d28, 0x141620);
+grid.position.y = -1.5;
+scene.add(grid);
+const groundGeo = new THREE.PlaneGeometry(20, 20);
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.2, roughness: 0.9 });
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI/2;
+ground.position.y = -1.51;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ========================
+// DRONE BUILD
+// ========================
+const droneMeshes = {};
+const allDroneMeshes = [];
+const meshToPartId = new WeakMap();
+let gltfRoot = null;
+let mixer    = null;
+
+function makeMat(hexStr, metallic=0.7, rough=0.35) {
+  return new THREE.MeshStandardMaterial({ color: new THREE.Color(hexStr), metalness: metallic, roughness: rough });
+}
+
+function getColorHex(partId) {
+  const cid = partColors[partId] || 'black';
+  return COLORS.find(c => c.id === cid)?.hex || '#1a1a1a';
+}
+
+// ── mapping ชื่อ mesh ใน GLB → partId ──────────────────────────
+const MESH_NAME_MAP = [
+  { keys: ['body','frame','chassis','main','center','hub','fuselage'], id: 'body'      },
+  { keys: ['arm','boom','tube','rod','spar'],                          id: 'arms'      },
+  { keys: ['top','cover','shell','canopy','lid','cap'],                id: 'top'       },
+  { keys: ['land','leg','foot','skid','gear'],                         id: 'landing'   },
+  { keys: ['tank','reservoir','container','spray','water'],            id: 'tank'      },
+  { keys: ['nozzle','pipe','hose','sprayer','outlet'],                 id: 'nozzle'    },
+  { keys: ['motor','bell','stator','rotor','coil'],                    id: 'motorhub'  },
+  { keys: ['prop','blade','fan','paddle'],                             id: 'propguard' },
+];
+
+function guessPartId(meshName) {
+  const n = meshName.toLowerCase();
+  for (const { keys, id } of MESH_NAME_MAP) {
+    if (keys.some(k => n.includes(k))) return id;
+  }
+  return null;
+}
+
+function buildDrone() {
+  // Cleanup
+  if (gltfRoot) { scene.remove(gltfRoot); gltfRoot = null; }
+  if (mixer)    { mixer.stopAllAction(); mixer = null; }
+  Object.values(droneMeshes).forEach(arr => arr.forEach(m => scene.remove(m)));
+  (scene.userData.pivotGroups || []).forEach(g => scene.remove(g));
+  (scene.userData.propGroups  || []).forEach(g => scene.remove(g));
+  scene.userData.pivotGroups = [];
+  scene.userData.propGroups  = [];
+  Object.keys(droneMeshes).forEach(k => delete droneMeshes[k]);
+  allDroneMeshes.length = 0;
+
+  // แสดง loading hint
+  const hintEl = document.getElementById('hint');
+  hintEl.style.opacity = '1';
+  hintEl.textContent   = '⏳ กำลังโหลดโมเดล...';
+
+  const loader = new THREE.GLTFLoader();
+  loader.load(
+    'drone.glb',
+    (gltf) => {
+      const model = gltf.scene;
+
+      // Auto-center & scale ให้พอดี viewport
+      const box    = new THREE.Box3().setFromObject(model);
+      const center = box.getCenter(new THREE.Vector3());
+      const size   = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z);
+      const scale  = 4.0 / maxDim;
+      model.scale.setScalar(scale);
+      model.position.copy(center.multiplyScalar(-scale));
+      model.position.y -= box.min.y * scale * 0.5; // ยกขึ้นนิดหน่อย
+
+      // เก็บ mesh ทั้งหมด + map ชื่อ → partId
+      const debugInfo = [];
+      model.traverse((child) => {
+        const tag = child.isMesh ? 'Mesh' : child.isGroup ? 'Group' : child.type;
+        debugInfo.push(`[${tag}] name="${child.name}" children=${child.children?.length ?? 0}`);
+
+        if (!child.isMesh) return;
+        child.castShadow    = true;
+        child.receiveShadow = true;
+        allDroneMeshes.push(child);
+
+        const pid = guessPartId(child.name);
+        if (pid) {
+          meshToPartId.set(child, pid);
+          if (!droneMeshes[pid]) droneMeshes[pid] = [];
+          droneMeshes[pid].push(child);
+          child.userData.originalMat = child.material;
+        }
+      });
+      console.log('=== GLB Structure ===');
+      debugInfo.forEach(l => console.log(l));
+      console.log('=== droneMeshes mapped ===', Object.fromEntries(
+        Object.entries(droneMeshes).map(([k,v]) => [k, v.length + ' mesh(es)'])
+      ));
+
+      // ถ้า GLB มี animation (ใบพัดหมุน ฯลฯ) ให้เล่นเลย
+      if (gltf.animations && gltf.animations.length > 0) {
+        mixer = new THREE.AnimationMixer(model);
+        gltf.animations.forEach(clip => mixer.clipAction(clip).play());
+      }
+
+      gltfRoot = model;
+      scene.add(model);
+
+      // จบ loading
+      setTimeout(() => { hintEl.style.opacity = '0'; }, 800);
+      hintEl.textContent = '🖱️ คลิกลากเพื่อหมุน · เลื่อนเพื่อซูม';
+    },
+    (xhr) => {
+      if (xhr.total > 0) {
+        const pct = Math.round((xhr.loaded / xhr.total) * 100);
+        hintEl.textContent = `⏳ โหลดโมเดล ${pct}%`;
+      }
+    },
+    (err) => {
+      console.error('GLB load error:', err);
+      hintEl.textContent = '❌ โหลดโมเดลไม่สำเร็จ — ตรวจสอบไฟล์ drone.glb';
+      hintEl.style.opacity = '1';
+    }
+  );
+  // (buildDrone return ก่อน โมเดลโหลดแบบ async)
+}
+
+// placeholder ที่ไม่ใช้แล้ว — ลบทิ้งแต่คงชื่อไว้ให้ resetAll เรียกได้
+function _REMOVED_PROCEDURAL() {
+  // ══════════════════════════════════════
+  // BODY — octagonal multi-section
+  // ══════════════════════════════════════
+  {
+    const meshes = [];
+    const bodyHex  = getColorHex('body');
+    const bodyMat  = () => stdMat(bodyHex, 0.1, 0.65);
+    const darkAcct = stdMat('#3a3e48', 0.3, 0.55);
+
+    // Lower octagonal skirt
+    const lowerGeo = new THREE.CylinderGeometry(0.56, 0.62, 0.20, 8);
+    const lower = new THREE.Mesh(lowerGeo, bodyMat());
+    lower.position.y = -0.04; lower.castShadow = true; scene.add(lower); meshes.push(lower);
+
+    // Mid octagonal body
+    const midGeo = new THREE.CylinderGeometry(0.50, 0.56, 0.22, 8);
+    const mid = new THREE.Mesh(midGeo, bodyMat());
+    mid.position.y = 0.17; mid.castShadow = true; scene.add(mid); meshes.push(mid);
+
+    // Upper narrower section
+    const upperGeo = new THREE.CylinderGeometry(0.43, 0.50, 0.16, 8);
+    const upper = new THREE.Mesh(upperGeo, bodyMat());
+    upper.position.y = 0.36; upper.castShadow = true; scene.add(upper); meshes.push(upper);
+
+    // Panel groove rings
+    [0.06, 0.20].forEach(y => {
+      const grooveGeo = new THREE.CylinderGeometry(0.565, 0.565, 0.012, 8);
+      const groove = new THREE.Mesh(grooveGeo, darkAcct);
+      groove.position.y = y; scene.add(groove); meshes.push(groove);
+    });
+
+    // Arm root connectors (где arms attach)
+    for (let i = 0; i < ARM_COUNT; i++) {
+      const angle = (i / ARM_COUNT) * Math.PI * 2 + ARM_OFFSET;
+      const cx = Math.sin(angle) * 0.54, cz = Math.cos(angle) * 0.54;
+      const connGeo = new THREE.BoxGeometry(0.18, 0.14, 0.14);
+      const conn = new THREE.Mesh(connGeo, darkAcct);
+      conn.position.set(cx, 0.1, cz);
+      conn.rotation.y = -angle;
+      scene.add(conn); meshes.push(conn);
+    }
+
+    // Center bottom plate (connector plate)
+    const plateGeo = new THREE.CylinderGeometry(0.30, 0.30, 0.04, 8);
+    const plate = new THREE.Mesh(plateGeo, stdMat('#2a2d34', 0.6, 0.3));
+    plate.position.y = -0.16; scene.add(plate); meshes.push(plate);
+
+    droneMeshes['body'] = meshes;
+    meshes.forEach(m => { meshToPartId.set(m, 'body'); allDroneMeshes.push(m); });
+  }
+
+  // ══════════════════════════════════════
+  // TOP COVER — ฝาครอบบนทรงโค้ง
+  // ══════════════════════════════════════
+  {
+    const meshes = [];
+    const topHex = getColorHex('top');
+    const topMat = stdMat(topHex, 0.1, 0.6);
+
+    const topGeo = new THREE.CylinderGeometry(0.35, 0.43, 0.12, 8);
+    const topMesh = new THREE.Mesh(topGeo, topMat);
+    topMesh.position.y = 0.50; topMesh.castShadow = true; scene.add(topMesh); meshes.push(topMesh);
+
+    // Dome cap
+    const domeGeo = new THREE.SphereGeometry(0.35, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.45);
+    const dome = new THREE.Mesh(domeGeo, topMat);
+    dome.position.y = 0.56; scene.add(dome); meshes.push(dome);
+
+    droneMeshes['top'] = meshes;
+    meshes.forEach(m => { meshToPartId.set(m, 'top'); allDroneMeshes.push(m); });
+  }
+
+  // ══════════════════════════════════════
+  // SPRAY TANK — ถังสีขาว (บนหลัง)
+  // ══════════════════════════════════════
+  {
+    const meshes = [];
+    const tankHex = getColorHex('tank');
+    const tankMat = stdMat(tankHex, 0.05, 0.45);
+
+    // Main tank body (กล่องสี่เหลี่ยมมนมุม)
+    const tankGeo = new THREE.BoxGeometry(0.72, 0.38, 0.58);
+    const tank = new THREE.Mesh(tankGeo, tankMat);
+    tank.position.set(0, 0.80, 0); tank.castShadow = true; scene.add(tank); meshes.push(tank);
+    meshToPartId.set(tank, 'tank');
+
+    // Tank top rounding (half-cylinder on top)
+    const tankTopGeo = new THREE.CylinderGeometry(0.29, 0.29, 0.72, 12, 1, false, 0, Math.PI);
+    const tankTop = new THREE.Mesh(tankTopGeo, tankMat);
+    tankTop.rotation.z = Math.PI / 2; tankTop.position.set(0, 0.99, 0);
+    tankTop.castShadow = true; scene.add(tankTop); meshes.push(tankTop);
+
+    // Filler cap (orange button บนฝาถัง)
+    const capBaseGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.05, 12);
+    const capBase = new THREE.Mesh(capBaseGeo, stdMat('#888', 0.5, 0.4));
+    capBase.position.set(0, 1.28, 0); scene.add(capBase); meshes.push(capBase);
+    const capTopGeo = new THREE.CylinderGeometry(0.055, 0.065, 0.04, 12);
+    const capTop = new THREE.Mesh(capTopGeo, orangeAccent());
+    capTop.position.set(0, 1.32, 0); scene.add(capTop); meshes.push(capTop);
+
+    // Label stripe (ริ้วตกแต่ง)
+    const stripeGeo = new THREE.BoxGeometry(0.72, 0.04, 0.58);
+    const stripe = new THREE.Mesh(stripeGeo, stdMat('#c8d0d8', 0.0, 0.5));
+    stripe.position.set(0, 0.73, 0); scene.add(stripe); meshes.push(stripe);
+
+    droneMeshes['tank'] = meshes;
+    meshes.forEach(m => allDroneMeshes.push(m));
+  }
+
+  // ══════════════════════════════════════
+  // ARMS — 4 แขน คาร์บอนไฟเบอร์ ทแยง 45°
+  // ══════════════════════════════════════
+  {
+    const meshes = [];
+    const armHex = getColorHex('arms');
+
+    for (let i = 0; i < ARM_COUNT; i++) {
+      const angle = (i / ARM_COUNT) * Math.PI * 2 + ARM_OFFSET;
+      const pivot = new THREE.Group();
+      pivot.rotation.y = angle;
+      scene.add(pivot);
+      scene.userData.pivotGroups.push(pivot);
+
+      // Main arm tube (tapered, carbon fiber look)
+      const armGeo = new THREE.CylinderGeometry(0.038, 0.055, ARM_LEN, 10);
+      const arm = new THREE.Mesh(armGeo, stdMat(armHex, 0.55, 0.28));
+      arm.rotation.z = Math.PI / 2;
+      arm.position.set(ARM_LEN / 2, 0.00, 0);
+      arm.castShadow = true;
+      pivot.add(arm); meshes.push(arm); meshToPartId.set(arm, 'arms');
+
+      // ESC / Electronics box (กล่องอิเล็กทรอนิกส์บนแขน)
+      const boxGeo = new THREE.BoxGeometry(0.24, 0.092, 0.115);
+      const box = new THREE.Mesh(boxGeo, stdMat('#60686e', 0.35, 0.55));
+      box.position.set(ARM_LEN * 0.44, 0.056, 0);
+      box.castShadow = true;
+      pivot.add(box); meshes.push(box); meshToPartId.set(box, 'arms');
+
+      // Green LED strip บน ESC box
+      const ledGeo = new THREE.BoxGeometry(0.18, 0.007, 0.06);
+      const led = new THREE.Mesh(ledGeo, ledGreenMat);
+      led.position.set(ARM_LEN * 0.44, 0.104, 0);
+      pivot.add(led);
+
+      // Connector block ที่โคนแขน
+      const connGeo = new THREE.CylinderGeometry(0.058, 0.058, 0.12, 8);
+      const conn = new THREE.Mesh(connGeo, darkMetal());
+      conn.rotation.z = Math.PI / 2;
+      conn.position.set(0.20, 0, 0);
+      pivot.add(conn);
+
+      // ตัวยึดมอเตอร์ (motor clamp ที่ปลายแขน)
+      const clampGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.08, 10);
+      const clamp = new THREE.Mesh(clampGeo, darkMetal());
+      clamp.position.set(ARM_LEN, 0, 0);
+      pivot.add(clamp);
+    }
+    droneMeshes['arms'] = meshes;
+    meshes.forEach(m => allDroneMeshes.push(m));
+  }
+
+  // ══════════════════════════════════════
+  // LANDING GEAR — pipe-frame เหมือนในรูป
+  // ══════════════════════════════════════
+  {
+    const meshes = [];
+    const lgMat = stdMat(getColorHex('landing'), 0.80, 0.22);
+
+    // 4 diagonal struts (ขาทแยงจากกลางลงล่าง)
+    const strutData = [
+      [ 0.42,  0.36],
+      [-0.42,  0.36],
+      [ 0.42, -0.36],
+      [-0.42, -0.36],
+    ];
+    strutData.forEach(([lx, lz]) => {
+      // Upper diagonal strut
+      const sGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.70, 8);
+      const s = new THREE.Mesh(sGeo, lgMat);
+      s.position.set(lx, -0.56, lz);
+      s.rotation.z = lx > 0 ? -0.18 : 0.18;
+      s.rotation.x = lz > 0 ? -0.12 : 0.12;
+      s.castShadow = true;
+      scene.add(s); meshes.push(s); meshToPartId.set(s, 'landing');
+
+      // Foot pad (ยางกันลื่น)
+      const footGeo = new THREE.CylinderGeometry(0.030, 0.026, 0.045, 8);
+      const foot = new THREE.Mesh(footGeo, stdMat('#111', 0.2, 0.9));
+      foot.position.set(lx * 1.06, -0.94, lz * 1.06);
+      scene.add(foot); meshes.push(foot);
+    });
+
+    // Horizontal skid rails (คานตามยาว ด้านหน้า-หลัง)
+    [-0.36, 0.36].forEach(lz => {
+      const railGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.92, 8);
+      const rail = new THREE.Mesh(railGeo, lgMat);
+      rail.rotation.z = Math.PI / 2;
+      rail.position.set(0, -0.92, lz);
+      scene.add(rail); meshes.push(rail); meshToPartId.set(rail, 'landing');
+    });
+
+    // Cross braces (คานขวาง ซ้าย-ขวา)
+    [-0.42, 0.42].forEach(lx => {
+      const braceGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.75, 6);
+      const brace = new THREE.Mesh(braceGeo, lgMat);
+      brace.rotation.x = Math.PI / 2;
+      brace.position.set(lx, -0.92, 0);
+      scene.add(brace); meshes.push(brace); meshToPartId.set(brace, 'landing');
+    });
+
+    droneMeshes['landing'] = meshes;
+    meshes.forEach(m => allDroneMeshes.push(m));
+  }
+
+  // ══════════════════════════════════════
+  // NOZZLE — หัวพ่น 4 จุดใต้ถัง
+  // ══════════════════════════════════════
+  {
+    const meshes = [];
+    const nMat = stdMat(getColorHex('nozzle'), 0.2, 0.55);
+    const nozzlePos = [[-0.26, -0.26], [0.26, -0.26], [-0.26, 0.26], [0.26, 0.26]];
+    nozzlePos.forEach(([nx, nz]) => {
+      // Pipe
+      const pGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.30, 7);
+      const pipe = new THREE.Mesh(pGeo, nMat);
+      pipe.position.set(nx, -0.62, nz);
+      scene.add(pipe); meshes.push(pipe); meshToPartId.set(pipe, 'nozzle');
+
+      // Nozzle tip
+      const tipGeo = new THREE.ConeGeometry(0.025, 0.055, 8);
+      const tip = new THREE.Mesh(tipGeo, stdMat('#5599ff', 0.1, 0.85));
+      tip.rotation.x = Math.PI;
+      tip.position.set(nx, -0.79, nz);
+      scene.add(tip); meshes.push(tip);
+
+      // Elbow joint
+      const elbowGeo = new THREE.SphereGeometry(0.022, 8, 6);
+      const elbow = new THREE.Mesh(elbowGeo, nMat);
+      elbow.position.set(nx, -0.46, nz);
+      scene.add(elbow); meshes.push(elbow);
+    });
+    droneMeshes['nozzle'] = meshes;
+    meshes.forEach(m => allDroneMeshes.push(m));
+  }
+
+  // ══════════════════════════════════════
+  // MOTORS + PROPELLERS (4 มอเตอร์)
+  // ══════════════════════════════════════
+  {
+    const mhMeshes = [], pgMeshes = [];
+    const mhHex = getColorHex('motorhub');
+    const pgHex = getColorHex('propguard');
+
+    for (let i = 0; i < ARM_COUNT; i++) {
+      const angle = (i / ARM_COUNT) * Math.PI * 2 + ARM_OFFSET;
+      const mx = Math.sin(angle) * ARM_LEN;
+      const mz = Math.cos(angle) * ARM_LEN;
+
+      // Motor stator (outer housing)
+      const statorGeo = new THREE.CylinderGeometry(0.115, 0.115, 0.075, 14);
+      const stator = new THREE.Mesh(statorGeo, stdMat(mhHex, 0.6, 0.25));
+      stator.position.set(mx, 0.04, mz);
+      stator.castShadow = true; scene.add(stator);
+      mhMeshes.push(stator); meshToPartId.set(stator, 'motorhub');
+
+      // Motor bell (rotating top disc, slightly wider)
+      const bellGeo = new THREE.CylinderGeometry(0.120, 0.115, 0.055, 14);
+      const bell = new THREE.Mesh(bellGeo, stdMat(mhHex, 0.65, 0.20));
+      bell.position.set(mx, 0.10, mz);
+      scene.add(bell); mhMeshes.push(bell); meshToPartId.set(bell, 'motorhub');
+
+      // Motor shaft
+      const shaftGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.09, 8);
+      const shaft = new THREE.Mesh(shaftGeo, stdMat('#aaa', 0.9, 0.1));
+      shaft.position.set(mx, 0.16, mz); scene.add(shaft);
+
+      // Prop hub disc (แผ่นกลมจับใบพัด)
+      const hubGeo = new THREE.CylinderGeometry(0.040, 0.040, 0.022, 12);
+      const hub = new THREE.Mesh(hubGeo, stdMat(mhHex, 0.5, 0.3));
+      hub.position.set(mx, 0.21, mz); scene.add(hub);
+      mhMeshes.push(hub); meshToPartId.set(hub, 'motorhub');
+
+      // Propellers group (2 ใบพัด)
+      const propGroup = new THREE.Group();
+      propGroup.position.set(mx, 0.22, mz);
+      scene.add(propGroup);
+
+      for (let b = 0; b < 2; b++) {
+        const bAngle = b * Math.PI;
+
+        // Main blade — tapered shape ใช้ ExtrudeGeometry
+        const bladeShape = new THREE.Shape();
+        bladeShape.moveTo(0.04,  -0.075);
+        bladeShape.lineTo(0.60,  -0.038);
+        bladeShape.lineTo(0.60,   0.038);
+        bladeShape.lineTo(0.04,   0.075);
+        bladeShape.closePath();
+
+        const extrudeSettings = { depth: 0.013, bevelEnabled: false };
+        const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, extrudeSettings);
+
+        const bladeMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(pgHex),
+          metalness: 0.15,
+          roughness: 0.55,
+        });
+        const blade = new THREE.Mesh(bladeGeo, bladeMat);
+        blade.rotation.y = bAngle;
+        blade.rotation.x = -Math.PI / 2;
+        blade.position.y = 0.007;
+        propGroup.add(blade);
+        pgMeshes.push(blade); meshToPartId.set(blade, 'propguard');
+
+        // Orange tip cap
+        const tipGeo = new THREE.BoxGeometry(0.072, 0.015, 0.076);
+        const tip = new THREE.Mesh(tipGeo, orangeAccent());
+        // วางปลายใบพัด
+        const tipX = Math.cos(bAngle) * 0.60;
+        const tipZ = Math.sin(bAngle) * 0.60;
+        tip.position.set(tipX, 0.008, tipZ);
+        tip.rotation.y = bAngle;
+        propGroup.add(tip);
+        pgMeshes.push(tip);
+      }
+
+      propGroup.userData.spinAngle = (i / ARM_COUNT) * Math.PI * 2;
+      propGroup.userData.spinDir   = i % 2 === 0 ? 1 : -1;
+      scene.userData.propGroups.push(propGroup);
+    }
+
+    droneMeshes['motorhub']  = mhMeshes;
+    droneMeshes['propguard'] = pgMeshes;
+    mhMeshes.forEach(m => allDroneMeshes.push(m));
+    pgMeshes.forEach(m => allDroneMeshes.push(m));
+  }
+}
+
+buildDrone();
+
+// ========================
+// RESIZE
+// ========================
+function resize() {
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ========================
+// ANIMATE (หยุดเมื่อ tab ไม่ active)
+// ========================
+const clock = new THREE.Clock();
+let isPageVisible = true;
+
+document.addEventListener('visibilitychange', () => {
+  isPageVisible = !document.hidden;
+  if (isPageVisible) clock.getDelta(); // reset delta เพื่อไม่ให้กระโดด
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (!isPageVisible) return;
+  const dt = clock.getDelta();
+  controls.update();
+  // GLB animation mixer (ใบพัด ฯลฯ ถ้ามีใน GLB)
+  if (mixer) mixer.update(dt);
+  // procedural prop spin (fallback ถ้าไม่มี animation ใน GLB)
+  if (scene.userData.propGroups) {
+    scene.userData.propGroups.forEach(pg => {
+      pg.userData.spinAngle += dt * 12 * pg.userData.spinDir;
+      pg.rotation.y = pg.userData.spinAngle;
+    });
+  }
+  // pulse emissive บน selected part
+  if (selectedPart && droneMeshes[selectedPart]) {
+    const t = Date.now() * 0.003;
+    droneMeshes[selectedPart].forEach(m => {
+      if (m.material && m.material.emissive) {
+        m.material.emissiveIntensity = 0.18 + Math.sin(t) * 0.10;
+      }
+    });
+  }
+  renderer.render(scene, camera);
+}
+animate();
+
+// ========================
+// RAYCASTING
+// ========================
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+const tooltip = document.getElementById('part-tooltip');
+const selectedBar = document.getElementById('selected-bar');
+
+renderer.domElement.addEventListener('mousemove', (e) => {
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(allDroneMeshes);
+  if (hits.length > 0) {
+    const pid = meshToPartId.get(hits[0].object);
+    const part = PARTS.find(p => p.id === pid);
+    if (part) {
+      tooltip.style.display = 'block';
+      tooltip.style.left = (e.clientX - rect.left + 14) + 'px';
+      tooltip.style.top = (e.clientY - rect.top - 8) + 'px';
+      tooltip.textContent = part.name + ' — ฿' + part.price.toLocaleString();
+      renderer.domElement.style.cursor = 'pointer';
+      return;
+    }
+  }
+  tooltip.style.display = 'none';
+  renderer.domElement.style.cursor = 'grab';
+});
+
+renderer.domElement.addEventListener('click', (e) => {
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(allDroneMeshes);
+  if (hits.length > 0) {
+    const pid = meshToPartId.get(hits[0].object);
+    if (pid) selectPart(pid);
+  }
+});
+
+// ========================
+// SELECT PART
+// ========================
+function setEmissive(meshes, color, intensity) {
+  (meshes || []).forEach(m => {
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    mats.forEach(mat => {
+      if (!mat) return;
+      if (!mat.emissive) mat.emissive = new THREE.Color(0x000000);
+      mat.emissive.set(color);
+      mat.emissiveIntensity = intensity;
+    });
+  });
+}
+
+function selectPart(partId) {
+  if (selectedPart) setEmissive(droneMeshes[selectedPart], 0x000000, 0);
+  selectedPart = partId;
+  setEmissive(droneMeshes[partId], 0xf5a623, 0.25);
+  renderParts();
+  setTimeout(() => {
+    const card = document.getElementById('card-' + partId);
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, 50);
+  const part = PARTS.find(p => p.id === partId);
+  if (part) { selectedBar.style.display = 'block'; selectedBar.textContent = `เลือก: ${part.name}`; }
+}
+
+// ========================
+// CHANGE COLOR
+// ========================
+function changeColor(partId, colorId) {
+  partColors[partId] = colorId;
+  const hexStr = COLORS.find(c => c.id === colorId)?.hex || '#1a1a1a';
+  if (droneMeshes[partId]) {
+    droneMeshes[partId].forEach(m => {
+      if (!m.material) return;
+      // clone material ก่อนแก้ เพื่อไม่ให้กระทบ mesh อื่นที่ใช้ material เดียวกัน
+      if (!m.userData.materialCloned) {
+        m.material = Array.isArray(m.material)
+          ? m.material.map(mat => mat.clone())
+          : m.material.clone();
+        m.userData.materialCloned = true;
+      }
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      mats.forEach(mat => { if (mat.color) mat.color.set(new THREE.Color(hexStr)); });
+    });
+  }
+  if (cartData[partId]) { cartData[partId].colorId = colorId; renderCart(); }
+  renderParts();
+}
+
+// ========================
+// CART (รองรับทุก product ทั้ง PARTS และ extras)
+// ========================
+function toggleCart(productId) {
+  if (cartData[productId]) {
+    delete cartData[productId];
+  } else {
+    const product = PRODUCTS_MAP[productId];
+    if (product) cartData[productId] = { part: product, colorId: partColors[productId] || 'black' };
+  }
+  renderParts();
+  renderCart();
+  renderProductGrid();
+  updateMobileCartCount();
+}
+
+function removeFromCart(productId) {
+  delete cartData[productId];
+  renderParts();
+  renderCart();
+  renderProductGrid();
+  updateMobileCartCount();
+}
+
+function renderCart() {
+  const container = document.getElementById('cart-items');
+  const ids = Object.keys(cartData);
+  document.getElementById('cart-count').textContent = ids.length;
+  if (ids.length === 0) {
+    container.innerHTML = `<div class="cart-empty"><div class="cart-empty-icon">🛒</div><div>ยังไม่มีสินค้าในตะกร้า<br>เลือกอะไหล่ที่ต้องการแต่ง</div></div>`;
+    document.getElementById('total').innerHTML = '฿0 <span>THB</span>';
+    document.getElementById('order-btn').disabled = true;
+    return;
+  }
+  let total = 0, html = '';
+  ids.forEach(pid => {
+    const { part, colorId } = cartData[pid];
+    const color = COLORS.find(c => c.id === colorId);
+    total += part.price;
+    // ใช้ data attribute แทน inline string interpolation เพื่อความปลอดภัย
+    html += `<div class="cart-item">
+      <div class="cart-swatch" style="background:${color ? color.hex : '#333'}"></div>
+      <div class="cart-info">
+        <div class="cart-name">${escapeHtml(part.name)}</div>
+        <div class="cart-color">${color ? escapeHtml(color.name) : '–'}</div>
+      </div>
+      <div class="cart-price">฿${part.price.toLocaleString()}</div>
+      <button class="cart-remove" data-pid="${escapeAttr(pid)}" aria-label="ลบ ${escapeHtml(part.name)}">×</button>
+    </div>`;
+  });
+  container.innerHTML = html;
+  container.querySelectorAll('.cart-remove').forEach(btn => {
+    btn.addEventListener('click', () => removeFromCart(btn.dataset.pid));
+  });
+  document.getElementById('total').innerHTML = `฿${total.toLocaleString()} <span>THB</span>`;
+  document.getElementById('order-btn').disabled = false;
+}
+
+function updateMobileCartCount() {
+  const count = Object.keys(cartData).length;
+  const badge = document.getElementById('mobile-cart-badge');
+  badge.style.display = count > 0 ? 'inline-block' : 'none';
+  badge.textContent = count;
+}
+
+// ========================
+// RENDER PARTS PANEL
+// ========================
+function renderParts() {
+  const panel = document.getElementById('parts-panel');
+  const cats = [...new Set(PARTS.map(p => p.cat))];
+  let html = '';
+  cats.forEach(cat => {
+    html += `<div class="part-cat">${escapeHtml(cat)}</div>`;
+    PARTS.filter(p => p.cat === cat).forEach(part => {
+      const isSel = selectedPart === part.id;
+      const inCart = !!cartData[part.id];
+      const curColor = COLORS.find(c => c.id === (partColors[part.id] || 'black'));
+      html += `<div class="part-card ${isSel?'selected':''} ${inCart?'in-cart':''}" id="card-${part.id}" data-pid="${escapeAttr(part.id)}">`;
+      if (inCart) html += `<div class="part-badge">✓ ในตะกร้า</div>`;
+      html += `<div class="part-header">
+        <div class="part-swatch" style="background:${curColor?.hex}"></div>
+        <div class="part-info">
+          <div class="part-name">${escapeHtml(part.name)}</div>
+          <div class="part-sub">${escapeHtml(part.sub)}</div>
+        </div>
+        <div class="part-price">฿${part.price.toLocaleString()}</div>
+      </div>`;
+      if (isSel) {
+        html += `<div class="color-row">`;
+        COLORS.forEach(col => {
+          const isAct = (partColors[part.id] || 'black') === col.id;
+          html += `<div class="color-dot ${isAct?'active':''}" style="background:${col.hex}" title="${escapeAttr(col.name)}" data-partid="${escapeAttr(part.id)}" data-colorid="${escapeAttr(col.id)}"></div>`;
+        });
+        html += `</div>`;
+        html += `<button class="add-btn ${inCart?'remove':''}" data-pid="${escapeAttr(part.id)}">
+          ${inCart ? '✓ นำออกจากตะกร้า' : '+ เพิ่มในตะกร้า'}
+        </button>`;
+      }
+      html += `</div>`;
+    });
+  });
+  panel.innerHTML = html;
+
+  // Bind events ด้วย delegation แทน inline onclick
+  panel.querySelectorAll('.part-card').forEach(card => {
+    card.addEventListener('click', () => selectPart(card.dataset.pid));
+  });
+  panel.querySelectorAll('.color-dot').forEach(dot => {
+    dot.addEventListener('click', (e) => {
+      e.stopPropagation();
+      changeColor(dot.dataset.partid, dot.dataset.colorid);
+    });
+  });
+  panel.querySelectorAll('.add-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleCart(btn.dataset.pid);
+    });
+  });
+}
+renderParts();
+
+// ========================
+// VIEW CONTROLS
+// ========================
+function resetCamera() { camera.position.set(5, 4, 7); controls.target.set(0, 0.3, 0); controls.update(); }
+function setView(v) {
+  if (v === 'top') { camera.position.set(0, 12, 0.01); controls.target.set(0,0,0); }
+  if (v === 'front') { camera.position.set(0, 1, 9); controls.target.set(0,0,0); }
+  controls.update();
+}
+
+// ========================
+// TABS
+// ========================
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const panel = document.getElementById('parts-panel');
+  if (tab === 'info') {
+    panel.innerHTML = `<div style="padding:8px 4px;color:var(--muted);font-size:13px;line-height:1.8;">
+      <div style="background:var(--surface2);border-radius:10px;padding:14px;margin-bottom:10px;">
+        <div style="font-weight:700;color:var(--text);margin-bottom:8px;">🛸 โดรนเกษตร Hexacopter</div>
+        <div>แกนมอเตอร์: 6 มอเตอร์</div><div>วัสดุ: PETG / ABS / TPU</div>
+        <div>ขนาด: 1200mm wheelbase</div><div>ถังน้ำยา: 10 ลิตร</div><div>ระบบพ่น: 4 หัวพ่น</div>
+      </div>
+      <div style="background:var(--surface2);border-radius:10px;padding:14px;margin-bottom:10px;">
+        <div style="font-weight:700;color:var(--text);margin-bottom:8px;">🖨️ วัสดุ 3D Printing</div>
+        <div><b style="color:var(--accent)">PETG</b> — ทนทาน UV ทนสารเคมี</div>
+        <div><b style="color:var(--accent)">ABS</b> — แข็งแรง น้ำหนักเบา</div>
+        <div><b style="color:var(--accent)">TPU</b> — ยืดหยุ่น กันกระแทก</div>
+      </div>
+      <div style="background:var(--surface2);border-radius:10px;padding:14px;">
+        <div style="font-weight:700;color:var(--text);margin-bottom:8px;">📦 การส่งสินค้า</div>
+        <div>ผลิต 3–7 วันทำการ</div><div>จัดส่งทั่วไทย Kerry / Flash</div><div>รับประกัน 30 วัน</div>
+      </div></div>`;
+  } else { renderParts(); }
+}
+
+// ========================
+// PRODUCT GRID (แก้ XSS + เชื่อมตะกร้า)
+// ========================
+function renderProductGrid() {
+  const gridEl = document.getElementById('productGrid');
+  gridEl.innerHTML = ALL_PRODUCTS.map(p => {
+    const inCart = !!cartData[p.id];
+    return `<div class="product-card">
+      <div class="product-thumb">${p.icon || '⚙️'}</div>
+      <div class="product-body">
+        <h3>${escapeHtml(p.name)}</h3>
+        <p class="desc">${escapeHtml(p.sub)}</p>
+        <div class="product-tags">
+          <span class="ptag">${escapeHtml(p.cat)}</span>
+          <span class="ptag">3D Print</span>
+        </div>
+      </div>
+      <div class="product-foot">
+        <span class="product-price">฿${p.price.toLocaleString()}</span>
+        <button class="btn-add ${inCart ? 'in-cart' : ''}" data-pid="${escapeAttr(p.id)}">
+          ${inCart ? '✓ ในตะกร้า' : '+ ตะกร้า'}
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Event delegation — ไม่มี inline onclick string interpolation
+  gridEl.querySelectorAll('.btn-add').forEach(btn => {
+    btn.addEventListener('click', () => toggleCart(btn.dataset.pid));
+  });
+}
+renderProductGrid();
+
+// ========================
+// ORDER MODAL
+// ========================
+function openOrder() {
+  let rows = '', total = 0;
+  Object.keys(cartData).forEach(pid => {
+    const { part, colorId } = cartData[pid];
+    const color = COLORS.find(c => c.id === colorId);
+    total += part.price;
+    rows += `<div class="row"><span class="label">${escapeHtml(part.name)}</span><span style="color:var(--muted)">${color ? escapeHtml(color.name) : '–'}</span><span>฿${part.price.toLocaleString()}</span></div>`;
+  });
+  rows += `<div class="row total"><span>รวมทั้งหมด</span><span></span><span>฿${total.toLocaleString()}</span></div>`;
+  document.getElementById('order-summary-mini').innerHTML = rows;
+  const overlay = document.getElementById('modal-overlay');
+  overlay.classList.add('show');
+  // Focus input แรกเพื่อ accessibility
+  setTimeout(() => document.getElementById('f-name').focus(), 100);
+}
+
+function closeOrder() {
+  document.getElementById('modal-overlay').classList.remove('show');
+  ['f-name','f-phone','f-addr'].forEach(id => document.getElementById(id).classList.remove('error'));
+}
+
+function confirmOrder() {
+  const nameEl  = document.getElementById('f-name');
+  const phoneEl = document.getElementById('f-phone');
+  const addrEl  = document.getElementById('f-addr');
+  const noteEl  = document.getElementById('f-note');
+
+  const name  = nameEl.value.trim();
+  const phone = phoneEl.value.trim().replace(/-/g, '');
+  const addr  = addrEl.value.trim();
+  const note  = noteEl.value.trim();
+
+  let valid = true;
+  [nameEl, phoneEl, addrEl].forEach(el => el.classList.remove('error'));
+
+  if (!name) { nameEl.classList.add('error'); nameEl.focus(); showToast('กรุณากรอกชื่อ-นามสกุล'); valid = false; }
+  else if (!/^0[6-9]\d{8}$/.test(phone)) { phoneEl.classList.add('error'); phoneEl.focus(); showToast('เบอร์โทรไม่ถูกต้อง (ตัวอย่าง: 0812345678)'); valid = false; }
+  else if (!addr) { addrEl.classList.add('error'); addrEl.focus(); showToast('กรุณากรอกที่อยู่จัดส่ง'); valid = false; }
+
+  if (!valid) return;
+
+  const orderPayload = {
+    customer: { name, phone: phoneEl.value.trim(), address: addr, note },
+    items: Object.values(cartData).map(({ part, colorId }) => ({
+      id: part.id,
+      name: part.name,
+      price: part.price,
+      color: COLORS.find(c => c.id === colorId)?.name || '–',
+    })),
+    total: Object.values(cartData).reduce((s, { part }) => s + part.price, 0),
+    timestamp: new Date().toISOString(),
+  };
+
+  console.log('[DroneKaset] Order payload:', orderPayload);
+  // TODO: ส่งข้อมูลไป API จริง:
+  // fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(orderPayload) })
+
+  closeOrder();
+  setTimeout(() => document.getElementById('success-overlay').classList.add('show'), 300);
+}
+
+function resetAll() {
+  cartData = {}; selectedPart = null;
+  // คืน material ต้นฉบับของ GLB ก่อน rebuild
+  allDroneMeshes.forEach(m => {
+    if (m.userData.originalMat) {
+      m.material = m.userData.originalMat;
+      m.userData.materialCloned = false;
+    }
+  });
+  partColors = { body:'white', arms:'carbon', top:'white', landing:'carbon',
+                 tank:'white', nozzle:'white', motorhub:'carbon', propguard:'carbon' };
+  buildDrone(); renderParts(); renderCart(); renderProductGrid(); updateMobileCartCount();
+  document.getElementById('success-overlay').classList.remove('show');
+  document.getElementById('selected-bar').style.display = 'none';
+  ['f-name','f-phone','f-addr','f-note'].forEach(id => { document.getElementById(id).value = ''; });
+}
+
+// ========================
+// MODAL KEYBOARD (ESC + focus trap)
+// ========================
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (document.getElementById('modal-overlay').classList.contains('show')) closeOrder();
+    if (document.getElementById('mobile-panel-overlay').classList.contains('show')) closeMobilePanel();
+  }
+});
+
+document.getElementById('modal').addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const focusable = document.getElementById('modal').querySelectorAll('button, input');
+  const first = focusable[0], last = focusable[focusable.length - 1];
+  if (e.shiftKey) {
+    if (document.activeElement === first) { last.focus(); e.preventDefault(); }
+  } else {
+    if (document.activeElement === last) { first.focus(); e.preventDefault(); }
+  }
+});
+
+// ========================
+// MOBILE PANEL
+// ========================
+function openMobilePanel(type) {
+  const title = document.getElementById('mobile-panel-title');
+  const body  = document.getElementById('mobile-panel-body');
+  document.querySelectorAll('.mobile-tab').forEach(t => t.classList.remove('active'));
+
+  if (type === 'parts') {
+    document.getElementById('tab-parts').classList.add('active');
+    title.textContent = 'เลือกอะไหล่';
+    // render parts into mobile panel body (reuse same HTML generation)
+    const cats = [...new Set(PARTS.map(p => p.cat))];
+    let html = '';
+    cats.forEach(cat => {
+      html += `<div class="part-cat">${escapeHtml(cat)}</div>`;
+      PARTS.filter(p => p.cat === cat).forEach(part => {
+        const inCart = !!cartData[part.id];
+        const curColor = COLORS.find(c => c.id === (partColors[part.id] || 'black'));
+        html += `<div class="part-card ${inCart?'in-cart':''}" data-pid="${escapeAttr(part.id)}" style="margin-bottom:8px;">`;
+        if (inCart) html += `<div class="part-badge">✓ ในตะกร้า</div>`;
+        html += `<div class="part-header">
+          <div class="part-swatch" style="background:${curColor?.hex}"></div>
+          <div class="part-info">
+            <div class="part-name">${escapeHtml(part.name)}</div>
+            <div class="part-sub">${escapeHtml(part.sub)}</div>
+          </div>
+          <div class="part-price">฿${part.price.toLocaleString()}</div>
+        </div>
+        <button class="add-btn ${inCart?'remove':''}" data-pid="${escapeAttr(part.id)}" style="margin-top:10px;">
+          ${inCart ? '✓ นำออกจากตะกร้า' : '+ เพิ่มในตะกร้า'}
+        </button>`;
+        html += `</div>`;
+      });
+    });
+    body.innerHTML = html;
+    body.querySelectorAll('.add-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleCart(btn.dataset.pid);
+        // อัปเดตปุ่มใน panel นี้ทันที
+        openMobilePanel('parts');
+      });
+    });
+
+  } else {
+    document.getElementById('tab-cart').classList.add('active');
+    title.textContent = 'ตะกร้าสินค้า';
+    const ids = Object.keys(cartData);
+    if (ids.length === 0) {
+      body.innerHTML = `<div class="cart-empty" style="height:200px;"><div class="cart-empty-icon">🛒</div><div>ยังไม่มีสินค้าในตะกร้า</div></div>`;
+    } else {
+      let total = 0, html = '';
+      ids.forEach(pid => {
+        const { part, colorId } = cartData[pid];
+        const color = COLORS.find(c => c.id === colorId);
+        total += part.price;
+        html += `<div class="cart-item">
+          <div class="cart-swatch" style="background:${color ? color.hex : '#333'}"></div>
+          <div class="cart-info">
+            <div class="cart-name">${escapeHtml(part.name)}</div>
+            <div class="cart-color">${color ? escapeHtml(color.name) : '–'}</div>
+          </div>
+          <div class="cart-price">฿${part.price.toLocaleString()}</div>
+          <button class="cart-remove" data-pid="${escapeAttr(pid)}" aria-label="ลบ">×</button>
+        </div>`;
+      });
+      html += `<div class="total-row" style="padding:12px 0;border-top:1px solid var(--border);margin-top:4px;">
+        <span style="color:var(--muted);font-size:13px;">รวมทั้งหมด</span>
+        <span style="font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;">฿${total.toLocaleString()}</span>
+      </div>`;
+      body.innerHTML = html;
+      body.querySelectorAll('.cart-remove').forEach(btn => {
+        btn.addEventListener('click', () => {
+          removeFromCart(btn.dataset.pid);
+          openMobilePanel('cart'); // refresh panel
+        });
+      });
+    }
+
+    // ปุ่มสั่งซื้อ
+    const orderBtn = document.createElement('button');
+    orderBtn.className = 'mobile-order-btn';
+    orderBtn.textContent = ids.length > 0 ? 'สั่งซื้ออะไหล่ →' : 'เลือกอะไหล่ก่อน';
+    orderBtn.disabled = ids.length === 0;
+    orderBtn.style.opacity = ids.length === 0 ? '0.4' : '1';
+    orderBtn.addEventListener('click', () => { closeMobilePanel(); openOrder(); });
+    document.getElementById('mobile-panel').appendChild(orderBtn);
+  }
+
+  document.getElementById('mobile-panel-overlay').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeMobilePanel() {
+  // ลบปุ่ม order ที่อาจถูก append
+  const existing = document.querySelector('.mobile-order-btn');
+  if (existing) existing.remove();
+  document.getElementById('mobile-panel-overlay').classList.remove('show');
+  document.querySelectorAll('.mobile-tab').forEach(t => t.classList.remove('active'));
+  document.body.style.overflow = '';
+}
+
+// ========================
+// TOAST
+// ========================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ========================
+// HELPERS (ป้องกัน XSS)
+// ========================
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function escapeAttr(str) {
+  return String(str).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// Fade hint หลัง 5 วินาที
+setTimeout(() => { document.getElementById('hint').style.opacity = '0'; }, 5000);
+</script>
+</body>
+</html>
