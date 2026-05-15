@@ -10,7 +10,28 @@
       "Bash(xxd \"F:/drone/drone.glb\")",
       "Bash(python3 -c ' *)",
       "mcp__Claude_Preview__preview_start",
-      "WebSearch"
+      "WebSearch",
+      "PowerShell(Start-Process \"F:\\\\drone\\\\index.html\")",
+      "Bash(Get-ChildItem -Path \"F:\\\\claude\\\\dronepro\\\\agrofly-pro\" -Recurse -Force)",
+      "Bash(Select-Object -Property FullName, PSIsContainer)",
+      "Bash(Sort-Object FullName)",
+      "Bash(npx expo *)",
+      "Bash(npm install *)",
+      "Bash(node -e \"require\\('@expo/vector-icons'\\); console.log\\('ok'\\)\")",
+      "Bash(Get-ChildItem -Path \"F:\\\\claude\\\\dronepro\\\\agrofly-pro\\\\app\" -Recurse -Filter \"*.tsx\")",
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(sed -i \"s/agrofly_theme/dronepro_theme/g; s/agrofly_pin/dronepro_pin/g\" contexts/ThemeContext.tsx lib/pin.ts)",
+      "Bash(sed -i \"s|https://agroflypro.app/ref/|https://dronepro.app/ref/|g\" lib/subscription.ts)",
+      "Bash(sed -i \"s/agrofly\\\\.db/dronepro.db/g\" lib/localDB.ts)",
+      "Bash(sed -i \"s/AGF-/DRP-/g\" app/\\\\\\(auth\\\\\\)/register.tsx supabase/migrations/20260513_009_subscriptions.sql)",
+      "Bash(sed -i \"s/com\\\\.agroflypro\\\\./com.dronepro./g; s/AgroFly Pro/DronePro/g; s/agrofly-pro/dronepro/g\" supabase/MIGRATIONS.md CLAUDE.md README.md)",
+      "Bash(adb devices *)",
+      "Bash(npx tsc *)",
+      "Bash(git -C \"F:/claude/clicker\" log --oneline -20)",
+      "Bash(npm run *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git push *)"
     ]
   }
 }

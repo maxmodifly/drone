@@ -3,10 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DroneKaset — Custom 3D Parts</title>
-<script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
-<script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<title>DroneKaset — อะไหล่โดรนเกษตรสั่งผลิต</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -139,10 +136,33 @@ body { background: var(--bg); color: var(--text); font-family: 'Sarabun', sans-s
 .add-btn.remove { background: transparent; border: 1.5px solid var(--success); color: var(--success); }
 .add-btn.remove:hover { background: rgba(62,207,142,0.1); }
 
-/* CENTER 3D VIEWPORT */
-#viewport { flex: 1; position: relative; overflow: hidden; }
-#canvas-wrap { width: 100%; height: 100%; }
-canvas { display: block; }
+/* CENTER VIEWPORT */
+#viewport { flex: 1; position: relative; overflow: hidden; background: #0d0e10; display: flex; align-items: center; justify-content: center; }
+#drone-img-wrap { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+#drone-img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; display: block; }
+
+/* Annotation dots on drone image */
+#annotations { position: absolute; inset: 0; pointer-events: none; }
+.ann { position: absolute; pointer-events: all; cursor: pointer; transform: translate(-50%, -50%); z-index: 5; }
+.ann-dot {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: rgba(245,166,35,0.85); border: 2.5px solid #fff;
+  box-shadow: 0 0 10px rgba(245,166,35,0.5);
+  transition: transform .2s, box-shadow .2s, background .2s;
+}
+.ann:hover .ann-dot { transform: scale(1.45); box-shadow: 0 0 20px rgba(245,166,35,0.9); }
+.ann.active .ann-dot { transform: scale(1.5); background: var(--accent); box-shadow: 0 0 22px rgba(245,166,35,1); }
+.ann-tip {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  white-space: nowrap; background: rgba(13,14,16,0.92);
+  border: 1px solid rgba(245,166,35,0.55); color: var(--accent);
+  font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 6px;
+  backdrop-filter: blur(6px); pointer-events: none;
+  opacity: 0; transition: opacity .18s;
+}
+.ann-tip.r { left: 19px; }
+.ann-tip.l { right: 19px; }
+.ann:hover .ann-tip, .ann.active .ann-tip { opacity: 1; }
 
 #hint {
   position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
@@ -358,17 +378,54 @@ canvas { display: block; }
   #left-panel { width: 280px; }
   #right-panel { width: 260px; }
 }
-@media (max-width: 768px) {
-  .navbar { padding: 0 16px; }
-  .nav-links { display: none; }
-  #left-panel { display: none; }
-  #right-panel { display: none; }
-  .products-section, .about-section, .footer { padding: 60px 20px; }
-  #mobile-bar { display: flex; }
-  /* ชดเชยความสูง mobile bar ในส่วนอื่น */
-  .products-section { padding-bottom: 100px; }
-  .toast { bottom: 80px; }
+
+/* Tablet */
+@media (max-width: 900px) and (min-width: 601px) {
+  :root { --panel-w: 240px; }
+  #right-panel { width: 220px; }
 }
+
+/* Mobile */
+@media (max-width: 600px) {
+  .navbar { padding: 0 14px; }
+  .nav-links { display: none; }
+  .nav-cta { display: none; }
+
+  /* Customizer: stack vertically, not full-viewport-height */
+  #customizer { height: auto; min-height: 0; }
+  #app { flex-direction: column; overflow: visible; height: auto; min-height: 0; }
+
+  /* Drone image: full-width, fixed height */
+  #viewport {
+    width: 100%; height: 56vw; min-height: 200px; max-height: 320px;
+    flex-shrink: 0; flex: none;
+  }
+
+  /* Left panel: show below image, full-width, scrollable */
+  #left-panel {
+    display: flex; width: 100%; max-height: 55vh;
+    border-right: none; border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #logo { display: none; }
+  #tabs { padding: 0 4px; }
+
+  /* Hide desktop cart panel */
+  #right-panel { display: none; }
+
+  /* Mobile bottom bar */
+  #mobile-bar { display: flex; }
+  .products-section, .about-section, .footer { padding: 60px 16px; }
+  .products-section { padding-bottom: 100px; }
+  .toast { bottom: 72px; }
+
+  /* Annotation dots smaller on mobile */
+  .ann-dot { width: 11px; height: 11px; }
+  .ann-tip { font-size: 10px; padding: 2px 7px; }
+  #hint { font-size: 10px; padding: 5px 12px; }
+  #selected-bar { font-size: 11px; padding: 5px 14px; }
+}
+
 </style>
 </head>
 <body>
@@ -391,7 +448,7 @@ canvas { display: block; }
 <section class="hero">
   <h1>อะไหล่โดรนเกษตร<br><span>ในแบบของคุณ</span></h1>
   <p>ออกแบบ เลือกสี และสั่งผลิตอะไหล่โดรนเกษตรด้วย 3D Printing คุณภาพสูง วัสดุ PETG / ABS / TPU ทนทาน UV และสารเคมีทางการเกษตร</p>
-  <a href="#customizer" class="hero-btn">เริ่มปรับแต่งโดรน 3D →</a>
+  <a href="#customizer" class="hero-btn">เริ่มปรับแต่งโดรน →</a>
   <div class="hero-badges">
     <div class="badge">🖨️ 3D Printing คุณภาพสูง</div>
     <div class="badge">⚡ ผลิต 3–7 วันทำการ</div>
@@ -403,7 +460,7 @@ canvas { display: block; }
 <!-- ===== CUSTOMIZER ===== -->
 <section id="customizer">
   <div class="cust-header">
-    <span class="cust-header-title">ปรับแต่งโดรนเกษตร 3D</span>
+    <span class="cust-header-title">ปรับแต่งโดรนเกษตร</span>
   </div>
   <div id="app">
 
@@ -423,17 +480,25 @@ canvas { display: block; }
       <div id="parts-panel"></div>
     </div>
 
-    <!-- 3D VIEWPORT -->
+    <!-- IMAGE VIEWPORT -->
+    <!-- IMAGE VIEWPORT -->
     <div id="viewport">
-      <div id="canvas-wrap"></div>
-      <div id="hint">🖱️ คลิกลากเพื่อหมุน · เลื่อนเพื่อซูม · คลิกชิ้นส่วนเพื่อเลือก</div>
-      <div id="part-tooltip"></div>
-      <div id="selected-bar"></div>
-      <div id="view-controls">
-        <div class="view-btn" onclick="resetCamera()" title="Reset view">⟳</div>
-        <div class="view-btn" onclick="setView('top')" title="Top view">⬆</div>
-        <div class="view-btn" onclick="setView('front')" title="Front view">⬛</div>
+      <div id="drone-img-wrap">
+        <img id="drone-img" src="img/djiT70.jpg" alt="DJI T70 โดรนเกษตร">
+        <div id="annotations">
+          <!-- ann positions are % of image (left%, top%) matching djiT70.jpg layout -->
+          <div class="ann" id="ann-top"       data-part="top"       style="left:49%;top:22%"><div class="ann-dot"></div><span class="ann-tip r">ฝาครอบบน</span></div>
+          <div class="ann" id="ann-tank"      data-part="tank"      style="left:50%;top:31%"><div class="ann-dot"></div><span class="ann-tip r">ถังยาพ่น</span></div>
+          <div class="ann" id="ann-propguard" data-part="propguard" style="left:76%;top:23%"><div class="ann-dot"></div><span class="ann-tip r">ใบพัด</span></div>
+          <div class="ann" id="ann-motorhub"  data-part="motorhub"  style="left:25%;top:22%"><div class="ann-dot"></div><span class="ann-tip l">ฝาครอบมอเตอร์</span></div>
+          <div class="ann" id="ann-arms"      data-part="arms"      style="left:68%;top:43%"><div class="ann-dot"></div><span class="ann-tip r">แขนโดรน</span></div>
+          <div class="ann" id="ann-body"      data-part="body"      style="left:47%;top:50%"><div class="ann-dot"></div><span class="ann-tip l">ตัวถังกลาง</span></div>
+          <div class="ann" id="ann-nozzle"    data-part="nozzle"    style="left:54%;top:61%"><div class="ann-dot"></div><span class="ann-tip r">หัวพ่น</span></div>
+          <div class="ann" id="ann-landing"   data-part="landing"   style="left:46%;top:73%"><div class="ann-dot"></div><span class="ann-tip l">ขาตั้ง</span></div>
+        </div>
       </div>
+      <div id="hint">แตะ/คลิกจุดสีเหลืองเพื่อเลือกชิ้นส่วน</div>
+      <div id="selected-bar"></div>
     </div>
 
     <!-- RIGHT PANEL: CART -->
@@ -617,652 +682,33 @@ let partColors = {
 };
 
 // ========================
-// THREE.JS SETUP
+// SVG DRONE VIEWER
 // ========================
-const wrap = document.getElementById('canvas-wrap');
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0d0e10);
-scene.fog = new THREE.Fog(0x0d0e10, 14, 28);
 
-const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-camera.position.set(5, 4, 7);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-wrap.appendChild(renderer.domElement);
-
-const controls = new THREE.OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.08;
-controls.minDistance = 3;
-controls.maxDistance = 15;
-controls.maxPolarAngle = Math.PI * 0.85;
-controls.target.set(0, 0.3, 0);
-
-// LIGHTS — studio setup เหมือนถ่ายภาพโดรนจริง
-const ambient = new THREE.AmbientLight(0xd0d8e8, 0.9);
-scene.add(ambient);
-// Key light (บนขวา)
-const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-keyLight.position.set(4, 9, 6);
-keyLight.castShadow = true;
-keyLight.shadow.mapSize.width  = 2048;
-keyLight.shadow.mapSize.height = 2048;
-keyLight.shadow.camera.near = 0.5;
-keyLight.shadow.camera.far  = 30;
-keyLight.shadow.camera.left = keyLight.shadow.camera.bottom = -6;
-keyLight.shadow.camera.right = keyLight.shadow.camera.top  =  6;
-scene.add(keyLight);
-// Fill light (หน้าซ้าย, เย็น)
-const fillLight = new THREE.DirectionalLight(0xbdd4ff, 0.85);
-fillLight.position.set(-5, 3, 5);
-scene.add(fillLight);
-// Rim light (หลัง, ส้มนิดๆ เหมือนในรูป)
-const rimLight = new THREE.DirectionalLight(0xffd0a0, 0.5);
-rimLight.position.set(0, 4, -7);
-scene.add(rimLight);
-// Ground bounce (จากล่าง, เย็น)
-const bounceLight = new THREE.DirectionalLight(0x8090b0, 0.3);
-bounceLight.position.set(0, -6, 2);
-scene.add(bounceLight);
-
-// GROUND
-const grid = new THREE.GridHelper(20, 40, 0x1a1d28, 0x141620);
-grid.position.y = -1.5;
-scene.add(grid);
-const groundGeo = new THREE.PlaneGeometry(20, 20);
-const groundMat = new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.2, roughness: 0.9 });
-const ground = new THREE.Mesh(groundGeo, groundMat);
-ground.rotation.x = -Math.PI/2;
-ground.position.y = -1.51;
-ground.receiveShadow = true;
-scene.add(ground);
-
-// ========================
-// DRONE BUILD
-// ========================
-const droneMeshes = {};
-const allDroneMeshes = [];
-const meshToPartId = new WeakMap();
-let gltfRoot = null;
-let mixer    = null;
-
-function makeMat(hexStr, metallic=0.7, rough=0.35) {
-  return new THREE.MeshStandardMaterial({ color: new THREE.Color(hexStr), metalness: metallic, roughness: rough });
-}
-
-function getColorHex(partId) {
-  const cid = partColors[partId] || 'black';
-  return COLORS.find(c => c.id === cid)?.hex || '#1a1a1a';
-}
-
-// ── mapping ชื่อ mesh ใน GLB → partId ──────────────────────────
-const MESH_NAME_MAP = [
-  { keys: ['body','frame','chassis','main','center','hub','fuselage'], id: 'body'      },
-  { keys: ['arm','boom','tube','rod','spar'],                          id: 'arms'      },
-  { keys: ['top','cover','shell','canopy','lid','cap'],                id: 'top'       },
-  { keys: ['land','leg','foot','skid','gear'],                         id: 'landing'   },
-  { keys: ['tank','reservoir','container','spray','water'],            id: 'tank'      },
-  { keys: ['nozzle','pipe','hose','sprayer','outlet'],                 id: 'nozzle'    },
-  { keys: ['motor','bell','stator','rotor','coil'],                    id: 'motorhub'  },
-  { keys: ['prop','blade','fan','paddle'],                             id: 'propguard' },
-];
-
-function guessPartId(meshName) {
-  const n = meshName.toLowerCase();
-  for (const { keys, id } of MESH_NAME_MAP) {
-    if (keys.some(k => n.includes(k))) return id;
-  }
-  return null;
-}
-
-function buildDrone() {
-  // Cleanup
-  if (gltfRoot) { scene.remove(gltfRoot); gltfRoot = null; }
-  if (mixer)    { mixer.stopAllAction(); mixer = null; }
-  Object.values(droneMeshes).forEach(arr => arr.forEach(m => scene.remove(m)));
-  (scene.userData.pivotGroups || []).forEach(g => scene.remove(g));
-  (scene.userData.propGroups  || []).forEach(g => scene.remove(g));
-  scene.userData.pivotGroups = [];
-  scene.userData.propGroups  = [];
-  Object.keys(droneMeshes).forEach(k => delete droneMeshes[k]);
-  allDroneMeshes.length = 0;
-
-  // แสดง loading hint
-  const hintEl = document.getElementById('hint');
-  hintEl.style.opacity = '1';
-  hintEl.textContent   = '⏳ กำลังโหลดโมเดล...';
-
-  const loader = new THREE.GLTFLoader();
-  loader.load(
-    'drone.glb',
-    (gltf) => {
-      const model = gltf.scene;
-
-      // Auto-center & scale ให้พอดี viewport
-      const box    = new THREE.Box3().setFromObject(model);
-      const center = box.getCenter(new THREE.Vector3());
-      const size   = box.getSize(new THREE.Vector3());
-      const maxDim = Math.max(size.x, size.y, size.z);
-      const scale  = 4.0 / maxDim;
-      model.scale.setScalar(scale);
-      model.position.copy(center.multiplyScalar(-scale));
-      model.position.y -= box.min.y * scale * 0.5; // ยกขึ้นนิดหน่อย
-
-      // เก็บ mesh ทั้งหมด + map ชื่อ → partId
-      const debugInfo = [];
-      model.traverse((child) => {
-        const tag = child.isMesh ? 'Mesh' : child.isGroup ? 'Group' : child.type;
-        debugInfo.push(`[${tag}] name="${child.name}" children=${child.children?.length ?? 0}`);
-
-        if (!child.isMesh) return;
-        child.castShadow    = true;
-        child.receiveShadow = true;
-        allDroneMeshes.push(child);
-
-        const pid = guessPartId(child.name);
-        if (pid) {
-          meshToPartId.set(child, pid);
-          if (!droneMeshes[pid]) droneMeshes[pid] = [];
-          droneMeshes[pid].push(child);
-          child.userData.originalMat = child.material;
-        }
-      });
-      console.log('=== GLB Structure ===');
-      debugInfo.forEach(l => console.log(l));
-      console.log('=== droneMeshes mapped ===', Object.fromEntries(
-        Object.entries(droneMeshes).map(([k,v]) => [k, v.length + ' mesh(es)'])
-      ));
-
-      // ถ้า GLB มี animation (ใบพัดหมุน ฯลฯ) ให้เล่นเลย
-      if (gltf.animations && gltf.animations.length > 0) {
-        mixer = new THREE.AnimationMixer(model);
-        gltf.animations.forEach(clip => mixer.clipAction(clip).play());
-      }
-
-      gltfRoot = model;
-      scene.add(model);
-
-      // จบ loading
-      setTimeout(() => { hintEl.style.opacity = '0'; }, 800);
-      hintEl.textContent = '🖱️ คลิกลากเพื่อหมุน · เลื่อนเพื่อซูม';
-    },
-    (xhr) => {
-      if (xhr.total > 0) {
-        const pct = Math.round((xhr.loaded / xhr.total) * 100);
-        hintEl.textContent = `⏳ โหลดโมเดล ${pct}%`;
-      }
-    },
-    (err) => {
-      console.error('GLB load error:', err);
-      hintEl.textContent = '❌ โหลดโมเดลไม่สำเร็จ — ตรวจสอบไฟล์ drone.glb';
-      hintEl.style.opacity = '1';
-    }
-  );
-  // (buildDrone return ก่อน โมเดลโหลดแบบ async)
-}
-
-// placeholder ที่ไม่ใช้แล้ว — ลบทิ้งแต่คงชื่อไว้ให้ resetAll เรียกได้
-function _REMOVED_PROCEDURAL() {
-  // ══════════════════════════════════════
-  // BODY — octagonal multi-section
-  // ══════════════════════════════════════
-  {
-    const meshes = [];
-    const bodyHex  = getColorHex('body');
-    const bodyMat  = () => stdMat(bodyHex, 0.1, 0.65);
-    const darkAcct = stdMat('#3a3e48', 0.3, 0.55);
-
-    // Lower octagonal skirt
-    const lowerGeo = new THREE.CylinderGeometry(0.56, 0.62, 0.20, 8);
-    const lower = new THREE.Mesh(lowerGeo, bodyMat());
-    lower.position.y = -0.04; lower.castShadow = true; scene.add(lower); meshes.push(lower);
-
-    // Mid octagonal body
-    const midGeo = new THREE.CylinderGeometry(0.50, 0.56, 0.22, 8);
-    const mid = new THREE.Mesh(midGeo, bodyMat());
-    mid.position.y = 0.17; mid.castShadow = true; scene.add(mid); meshes.push(mid);
-
-    // Upper narrower section
-    const upperGeo = new THREE.CylinderGeometry(0.43, 0.50, 0.16, 8);
-    const upper = new THREE.Mesh(upperGeo, bodyMat());
-    upper.position.y = 0.36; upper.castShadow = true; scene.add(upper); meshes.push(upper);
-
-    // Panel groove rings
-    [0.06, 0.20].forEach(y => {
-      const grooveGeo = new THREE.CylinderGeometry(0.565, 0.565, 0.012, 8);
-      const groove = new THREE.Mesh(grooveGeo, darkAcct);
-      groove.position.y = y; scene.add(groove); meshes.push(groove);
-    });
-
-    // Arm root connectors (где arms attach)
-    for (let i = 0; i < ARM_COUNT; i++) {
-      const angle = (i / ARM_COUNT) * Math.PI * 2 + ARM_OFFSET;
-      const cx = Math.sin(angle) * 0.54, cz = Math.cos(angle) * 0.54;
-      const connGeo = new THREE.BoxGeometry(0.18, 0.14, 0.14);
-      const conn = new THREE.Mesh(connGeo, darkAcct);
-      conn.position.set(cx, 0.1, cz);
-      conn.rotation.y = -angle;
-      scene.add(conn); meshes.push(conn);
-    }
-
-    // Center bottom plate (connector plate)
-    const plateGeo = new THREE.CylinderGeometry(0.30, 0.30, 0.04, 8);
-    const plate = new THREE.Mesh(plateGeo, stdMat('#2a2d34', 0.6, 0.3));
-    plate.position.y = -0.16; scene.add(plate); meshes.push(plate);
-
-    droneMeshes['body'] = meshes;
-    meshes.forEach(m => { meshToPartId.set(m, 'body'); allDroneMeshes.push(m); });
-  }
-
-  // ══════════════════════════════════════
-  // TOP COVER — ฝาครอบบนทรงโค้ง
-  // ══════════════════════════════════════
-  {
-    const meshes = [];
-    const topHex = getColorHex('top');
-    const topMat = stdMat(topHex, 0.1, 0.6);
-
-    const topGeo = new THREE.CylinderGeometry(0.35, 0.43, 0.12, 8);
-    const topMesh = new THREE.Mesh(topGeo, topMat);
-    topMesh.position.y = 0.50; topMesh.castShadow = true; scene.add(topMesh); meshes.push(topMesh);
-
-    // Dome cap
-    const domeGeo = new THREE.SphereGeometry(0.35, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.45);
-    const dome = new THREE.Mesh(domeGeo, topMat);
-    dome.position.y = 0.56; scene.add(dome); meshes.push(dome);
-
-    droneMeshes['top'] = meshes;
-    meshes.forEach(m => { meshToPartId.set(m, 'top'); allDroneMeshes.push(m); });
-  }
-
-  // ══════════════════════════════════════
-  // SPRAY TANK — ถังสีขาว (บนหลัง)
-  // ══════════════════════════════════════
-  {
-    const meshes = [];
-    const tankHex = getColorHex('tank');
-    const tankMat = stdMat(tankHex, 0.05, 0.45);
-
-    // Main tank body (กล่องสี่เหลี่ยมมนมุม)
-    const tankGeo = new THREE.BoxGeometry(0.72, 0.38, 0.58);
-    const tank = new THREE.Mesh(tankGeo, tankMat);
-    tank.position.set(0, 0.80, 0); tank.castShadow = true; scene.add(tank); meshes.push(tank);
-    meshToPartId.set(tank, 'tank');
-
-    // Tank top rounding (half-cylinder on top)
-    const tankTopGeo = new THREE.CylinderGeometry(0.29, 0.29, 0.72, 12, 1, false, 0, Math.PI);
-    const tankTop = new THREE.Mesh(tankTopGeo, tankMat);
-    tankTop.rotation.z = Math.PI / 2; tankTop.position.set(0, 0.99, 0);
-    tankTop.castShadow = true; scene.add(tankTop); meshes.push(tankTop);
-
-    // Filler cap (orange button บนฝาถัง)
-    const capBaseGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.05, 12);
-    const capBase = new THREE.Mesh(capBaseGeo, stdMat('#888', 0.5, 0.4));
-    capBase.position.set(0, 1.28, 0); scene.add(capBase); meshes.push(capBase);
-    const capTopGeo = new THREE.CylinderGeometry(0.055, 0.065, 0.04, 12);
-    const capTop = new THREE.Mesh(capTopGeo, orangeAccent());
-    capTop.position.set(0, 1.32, 0); scene.add(capTop); meshes.push(capTop);
-
-    // Label stripe (ริ้วตกแต่ง)
-    const stripeGeo = new THREE.BoxGeometry(0.72, 0.04, 0.58);
-    const stripe = new THREE.Mesh(stripeGeo, stdMat('#c8d0d8', 0.0, 0.5));
-    stripe.position.set(0, 0.73, 0); scene.add(stripe); meshes.push(stripe);
-
-    droneMeshes['tank'] = meshes;
-    meshes.forEach(m => allDroneMeshes.push(m));
-  }
-
-  // ══════════════════════════════════════
-  // ARMS — 4 แขน คาร์บอนไฟเบอร์ ทแยง 45°
-  // ══════════════════════════════════════
-  {
-    const meshes = [];
-    const armHex = getColorHex('arms');
-
-    for (let i = 0; i < ARM_COUNT; i++) {
-      const angle = (i / ARM_COUNT) * Math.PI * 2 + ARM_OFFSET;
-      const pivot = new THREE.Group();
-      pivot.rotation.y = angle;
-      scene.add(pivot);
-      scene.userData.pivotGroups.push(pivot);
-
-      // Main arm tube (tapered, carbon fiber look)
-      const armGeo = new THREE.CylinderGeometry(0.038, 0.055, ARM_LEN, 10);
-      const arm = new THREE.Mesh(armGeo, stdMat(armHex, 0.55, 0.28));
-      arm.rotation.z = Math.PI / 2;
-      arm.position.set(ARM_LEN / 2, 0.00, 0);
-      arm.castShadow = true;
-      pivot.add(arm); meshes.push(arm); meshToPartId.set(arm, 'arms');
-
-      // ESC / Electronics box (กล่องอิเล็กทรอนิกส์บนแขน)
-      const boxGeo = new THREE.BoxGeometry(0.24, 0.092, 0.115);
-      const box = new THREE.Mesh(boxGeo, stdMat('#60686e', 0.35, 0.55));
-      box.position.set(ARM_LEN * 0.44, 0.056, 0);
-      box.castShadow = true;
-      pivot.add(box); meshes.push(box); meshToPartId.set(box, 'arms');
-
-      // Green LED strip บน ESC box
-      const ledGeo = new THREE.BoxGeometry(0.18, 0.007, 0.06);
-      const led = new THREE.Mesh(ledGeo, ledGreenMat);
-      led.position.set(ARM_LEN * 0.44, 0.104, 0);
-      pivot.add(led);
-
-      // Connector block ที่โคนแขน
-      const connGeo = new THREE.CylinderGeometry(0.058, 0.058, 0.12, 8);
-      const conn = new THREE.Mesh(connGeo, darkMetal());
-      conn.rotation.z = Math.PI / 2;
-      conn.position.set(0.20, 0, 0);
-      pivot.add(conn);
-
-      // ตัวยึดมอเตอร์ (motor clamp ที่ปลายแขน)
-      const clampGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.08, 10);
-      const clamp = new THREE.Mesh(clampGeo, darkMetal());
-      clamp.position.set(ARM_LEN, 0, 0);
-      pivot.add(clamp);
-    }
-    droneMeshes['arms'] = meshes;
-    meshes.forEach(m => allDroneMeshes.push(m));
-  }
-
-  // ══════════════════════════════════════
-  // LANDING GEAR — pipe-frame เหมือนในรูป
-  // ══════════════════════════════════════
-  {
-    const meshes = [];
-    const lgMat = stdMat(getColorHex('landing'), 0.80, 0.22);
-
-    // 4 diagonal struts (ขาทแยงจากกลางลงล่าง)
-    const strutData = [
-      [ 0.42,  0.36],
-      [-0.42,  0.36],
-      [ 0.42, -0.36],
-      [-0.42, -0.36],
-    ];
-    strutData.forEach(([lx, lz]) => {
-      // Upper diagonal strut
-      const sGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.70, 8);
-      const s = new THREE.Mesh(sGeo, lgMat);
-      s.position.set(lx, -0.56, lz);
-      s.rotation.z = lx > 0 ? -0.18 : 0.18;
-      s.rotation.x = lz > 0 ? -0.12 : 0.12;
-      s.castShadow = true;
-      scene.add(s); meshes.push(s); meshToPartId.set(s, 'landing');
-
-      // Foot pad (ยางกันลื่น)
-      const footGeo = new THREE.CylinderGeometry(0.030, 0.026, 0.045, 8);
-      const foot = new THREE.Mesh(footGeo, stdMat('#111', 0.2, 0.9));
-      foot.position.set(lx * 1.06, -0.94, lz * 1.06);
-      scene.add(foot); meshes.push(foot);
-    });
-
-    // Horizontal skid rails (คานตามยาว ด้านหน้า-หลัง)
-    [-0.36, 0.36].forEach(lz => {
-      const railGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.92, 8);
-      const rail = new THREE.Mesh(railGeo, lgMat);
-      rail.rotation.z = Math.PI / 2;
-      rail.position.set(0, -0.92, lz);
-      scene.add(rail); meshes.push(rail); meshToPartId.set(rail, 'landing');
-    });
-
-    // Cross braces (คานขวาง ซ้าย-ขวา)
-    [-0.42, 0.42].forEach(lx => {
-      const braceGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.75, 6);
-      const brace = new THREE.Mesh(braceGeo, lgMat);
-      brace.rotation.x = Math.PI / 2;
-      brace.position.set(lx, -0.92, 0);
-      scene.add(brace); meshes.push(brace); meshToPartId.set(brace, 'landing');
-    });
-
-    droneMeshes['landing'] = meshes;
-    meshes.forEach(m => allDroneMeshes.push(m));
-  }
-
-  // ══════════════════════════════════════
-  // NOZZLE — หัวพ่น 4 จุดใต้ถัง
-  // ══════════════════════════════════════
-  {
-    const meshes = [];
-    const nMat = stdMat(getColorHex('nozzle'), 0.2, 0.55);
-    const nozzlePos = [[-0.26, -0.26], [0.26, -0.26], [-0.26, 0.26], [0.26, 0.26]];
-    nozzlePos.forEach(([nx, nz]) => {
-      // Pipe
-      const pGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.30, 7);
-      const pipe = new THREE.Mesh(pGeo, nMat);
-      pipe.position.set(nx, -0.62, nz);
-      scene.add(pipe); meshes.push(pipe); meshToPartId.set(pipe, 'nozzle');
-
-      // Nozzle tip
-      const tipGeo = new THREE.ConeGeometry(0.025, 0.055, 8);
-      const tip = new THREE.Mesh(tipGeo, stdMat('#5599ff', 0.1, 0.85));
-      tip.rotation.x = Math.PI;
-      tip.position.set(nx, -0.79, nz);
-      scene.add(tip); meshes.push(tip);
-
-      // Elbow joint
-      const elbowGeo = new THREE.SphereGeometry(0.022, 8, 6);
-      const elbow = new THREE.Mesh(elbowGeo, nMat);
-      elbow.position.set(nx, -0.46, nz);
-      scene.add(elbow); meshes.push(elbow);
-    });
-    droneMeshes['nozzle'] = meshes;
-    meshes.forEach(m => allDroneMeshes.push(m));
-  }
-
-  // ══════════════════════════════════════
-  // MOTORS + PROPELLERS (4 มอเตอร์)
-  // ══════════════════════════════════════
-  {
-    const mhMeshes = [], pgMeshes = [];
-    const mhHex = getColorHex('motorhub');
-    const pgHex = getColorHex('propguard');
-
-    for (let i = 0; i < ARM_COUNT; i++) {
-      const angle = (i / ARM_COUNT) * Math.PI * 2 + ARM_OFFSET;
-      const mx = Math.sin(angle) * ARM_LEN;
-      const mz = Math.cos(angle) * ARM_LEN;
-
-      // Motor stator (outer housing)
-      const statorGeo = new THREE.CylinderGeometry(0.115, 0.115, 0.075, 14);
-      const stator = new THREE.Mesh(statorGeo, stdMat(mhHex, 0.6, 0.25));
-      stator.position.set(mx, 0.04, mz);
-      stator.castShadow = true; scene.add(stator);
-      mhMeshes.push(stator); meshToPartId.set(stator, 'motorhub');
-
-      // Motor bell (rotating top disc, slightly wider)
-      const bellGeo = new THREE.CylinderGeometry(0.120, 0.115, 0.055, 14);
-      const bell = new THREE.Mesh(bellGeo, stdMat(mhHex, 0.65, 0.20));
-      bell.position.set(mx, 0.10, mz);
-      scene.add(bell); mhMeshes.push(bell); meshToPartId.set(bell, 'motorhub');
-
-      // Motor shaft
-      const shaftGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.09, 8);
-      const shaft = new THREE.Mesh(shaftGeo, stdMat('#aaa', 0.9, 0.1));
-      shaft.position.set(mx, 0.16, mz); scene.add(shaft);
-
-      // Prop hub disc (แผ่นกลมจับใบพัด)
-      const hubGeo = new THREE.CylinderGeometry(0.040, 0.040, 0.022, 12);
-      const hub = new THREE.Mesh(hubGeo, stdMat(mhHex, 0.5, 0.3));
-      hub.position.set(mx, 0.21, mz); scene.add(hub);
-      mhMeshes.push(hub); meshToPartId.set(hub, 'motorhub');
-
-      // Propellers group (2 ใบพัด)
-      const propGroup = new THREE.Group();
-      propGroup.position.set(mx, 0.22, mz);
-      scene.add(propGroup);
-
-      for (let b = 0; b < 2; b++) {
-        const bAngle = b * Math.PI;
-
-        // Main blade — tapered shape ใช้ ExtrudeGeometry
-        const bladeShape = new THREE.Shape();
-        bladeShape.moveTo(0.04,  -0.075);
-        bladeShape.lineTo(0.60,  -0.038);
-        bladeShape.lineTo(0.60,   0.038);
-        bladeShape.lineTo(0.04,   0.075);
-        bladeShape.closePath();
-
-        const extrudeSettings = { depth: 0.013, bevelEnabled: false };
-        const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, extrudeSettings);
-
-        const bladeMat = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(pgHex),
-          metalness: 0.15,
-          roughness: 0.55,
-        });
-        const blade = new THREE.Mesh(bladeGeo, bladeMat);
-        blade.rotation.y = bAngle;
-        blade.rotation.x = -Math.PI / 2;
-        blade.position.y = 0.007;
-        propGroup.add(blade);
-        pgMeshes.push(blade); meshToPartId.set(blade, 'propguard');
-
-        // Orange tip cap
-        const tipGeo = new THREE.BoxGeometry(0.072, 0.015, 0.076);
-        const tip = new THREE.Mesh(tipGeo, orangeAccent());
-        // วางปลายใบพัด
-        const tipX = Math.cos(bAngle) * 0.60;
-        const tipZ = Math.sin(bAngle) * 0.60;
-        tip.position.set(tipX, 0.008, tipZ);
-        tip.rotation.y = bAngle;
-        propGroup.add(tip);
-        pgMeshes.push(tip);
-      }
-
-      propGroup.userData.spinAngle = (i / ARM_COUNT) * Math.PI * 2;
-      propGroup.userData.spinDir   = i % 2 === 0 ? 1 : -1;
-      scene.userData.propGroups.push(propGroup);
-    }
-
-    droneMeshes['motorhub']  = mhMeshes;
-    droneMeshes['propguard'] = pgMeshes;
-    mhMeshes.forEach(m => allDroneMeshes.push(m));
-    pgMeshes.forEach(m => allDroneMeshes.push(m));
-  }
-}
-
-buildDrone();
-
-// ========================
-// RESIZE
-// ========================
-function resize() {
-  const w = wrap.clientWidth, h = wrap.clientHeight;
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
-}
-window.addEventListener('resize', resize);
-resize();
-
-// ========================
-// ANIMATE (หยุดเมื่อ tab ไม่ active)
-// ========================
-const clock = new THREE.Clock();
-let isPageVisible = true;
-
-document.addEventListener('visibilitychange', () => {
-  isPageVisible = !document.hidden;
-  if (isPageVisible) clock.getDelta(); // reset delta เพื่อไม่ให้กระโดด
-});
-
-function animate() {
-  requestAnimationFrame(animate);
-  if (!isPageVisible) return;
-  const dt = clock.getDelta();
-  controls.update();
-  // GLB animation mixer (ใบพัด ฯลฯ ถ้ามีใน GLB)
-  if (mixer) mixer.update(dt);
-  // procedural prop spin (fallback ถ้าไม่มี animation ใน GLB)
-  if (scene.userData.propGroups) {
-    scene.userData.propGroups.forEach(pg => {
-      pg.userData.spinAngle += dt * 12 * pg.userData.spinDir;
-      pg.rotation.y = pg.userData.spinAngle;
-    });
-  }
-  // pulse emissive บน selected part
-  if (selectedPart && droneMeshes[selectedPart]) {
-    const t = Date.now() * 0.003;
-    droneMeshes[selectedPart].forEach(m => {
-      if (m.material && m.material.emissive) {
-        m.material.emissiveIntensity = 0.18 + Math.sin(t) * 0.10;
-      }
-    });
-  }
-  renderer.render(scene, camera);
-}
-animate();
-
-// ========================
-// RAYCASTING
-// ========================
-const raycaster = new THREE.Raycaster();
-const mouse = new THREE.Vector2();
-const tooltip = document.getElementById('part-tooltip');
-const selectedBar = document.getElementById('selected-bar');
-
-renderer.domElement.addEventListener('mousemove', (e) => {
-  const rect = renderer.domElement.getBoundingClientRect();
-  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(mouse, camera);
-  const hits = raycaster.intersectObjects(allDroneMeshes);
-  if (hits.length > 0) {
-    const pid = meshToPartId.get(hits[0].object);
-    const part = PARTS.find(p => p.id === pid);
-    if (part) {
-      tooltip.style.display = 'block';
-      tooltip.style.left = (e.clientX - rect.left + 14) + 'px';
-      tooltip.style.top = (e.clientY - rect.top - 8) + 'px';
-      tooltip.textContent = part.name + ' — ฿' + part.price.toLocaleString();
-      renderer.domElement.style.cursor = 'pointer';
-      return;
-    }
-  }
-  tooltip.style.display = 'none';
-  renderer.domElement.style.cursor = 'grab';
-});
-
-renderer.domElement.addEventListener('click', (e) => {
-  const rect = renderer.domElement.getBoundingClientRect();
-  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(mouse, camera);
-  const hits = raycaster.intersectObjects(allDroneMeshes);
-  if (hits.length > 0) {
-    const pid = meshToPartId.get(hits[0].object);
-    if (pid) selectPart(pid);
-  }
+// Bind annotation dot click events
+document.querySelectorAll('.ann').forEach(el => {
+  el.addEventListener('click', () => selectPart(el.dataset.part));
 });
 
 // ========================
 // SELECT PART
 // ========================
-function setEmissive(meshes, color, intensity) {
-  (meshes || []).forEach(m => {
-    const mats = Array.isArray(m.material) ? m.material : [m.material];
-    mats.forEach(mat => {
-      if (!mat) return;
-      if (!mat.emissive) mat.emissive = new THREE.Color(0x000000);
-      mat.emissive.set(color);
-      mat.emissiveIntensity = intensity;
-    });
-  });
-}
-
 function selectPart(partId) {
-  if (selectedPart) setEmissive(droneMeshes[selectedPart], 0x000000, 0);
+  document.querySelectorAll('.ann').forEach(el => el.classList.remove('active'));
   selectedPart = partId;
-  setEmissive(droneMeshes[partId], 0xf5a623, 0.25);
+  const ann = document.getElementById('ann-' + partId);
+  if (ann) ann.classList.add('active');
   renderParts();
+  const part = PARTS.find(p => p.id === partId);
+  if (part) {
+    const bar = document.getElementById('selected-bar');
+    bar.style.display = 'block';
+    bar.textContent = `เลือก: ${part.name}`;
+  }
   setTimeout(() => {
     const card = document.getElementById('card-' + partId);
     if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, 50);
-  const part = PARTS.find(p => p.id === partId);
-  if (part) { selectedBar.style.display = 'block'; selectedBar.textContent = `เลือก: ${part.name}`; }
 }
 
 // ========================
@@ -1270,21 +716,6 @@ function selectPart(partId) {
 // ========================
 function changeColor(partId, colorId) {
   partColors[partId] = colorId;
-  const hexStr = COLORS.find(c => c.id === colorId)?.hex || '#1a1a1a';
-  if (droneMeshes[partId]) {
-    droneMeshes[partId].forEach(m => {
-      if (!m.material) return;
-      // clone material ก่อนแก้ เพื่อไม่ให้กระทบ mesh อื่นที่ใช้ material เดียวกัน
-      if (!m.userData.materialCloned) {
-        m.material = Array.isArray(m.material)
-          ? m.material.map(mat => mat.clone())
-          : m.material.clone();
-        m.userData.materialCloned = true;
-      }
-      const mats = Array.isArray(m.material) ? m.material : [m.material];
-      mats.forEach(mat => { if (mat.color) mat.color.set(new THREE.Color(hexStr)); });
-    });
-  }
   if (cartData[partId]) { cartData[partId].colorId = colorId; renderCart(); }
   renderParts();
 }
@@ -1413,14 +844,10 @@ function renderParts() {
 renderParts();
 
 // ========================
-// VIEW CONTROLS
+// VIEW CONTROLS (no-op stubs — kept for backwards compat)
 // ========================
-function resetCamera() { camera.position.set(5, 4, 7); controls.target.set(0, 0.3, 0); controls.update(); }
-function setView(v) {
-  if (v === 'top') { camera.position.set(0, 12, 0.01); controls.target.set(0,0,0); }
-  if (v === 'front') { camera.position.set(0, 1, 9); controls.target.set(0,0,0); }
-  controls.update();
-}
+function resetCamera() {}
+function setView() {}
 
 // ========================
 // TABS
@@ -1548,16 +975,11 @@ function confirmOrder() {
 
 function resetAll() {
   cartData = {}; selectedPart = null;
-  // คืน material ต้นฉบับของ GLB ก่อน rebuild
-  allDroneMeshes.forEach(m => {
-    if (m.userData.originalMat) {
-      m.material = m.userData.originalMat;
-      m.userData.materialCloned = false;
-    }
-  });
   partColors = { body:'white', arms:'carbon', top:'white', landing:'carbon',
                  tank:'white', nozzle:'white', motorhub:'carbon', propguard:'carbon' };
-  buildDrone(); renderParts(); renderCart(); renderProductGrid(); updateMobileCartCount();
+  // Clear annotation highlights
+  document.querySelectorAll('.ann').forEach(el => el.classList.remove('active'));
+  renderParts(); renderCart(); renderProductGrid(); updateMobileCartCount();
   document.getElementById('success-overlay').classList.remove('show');
   document.getElementById('selected-bar').style.display = 'none';
   ['f-name','f-phone','f-addr','f-note'].forEach(id => { document.getElementById(id).value = ''; });
